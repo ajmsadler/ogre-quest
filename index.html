@@ -204,7 +204,7 @@ a{color:inherit}
 <footer class="wrap" style="padding-top:0">
 <style>footer p{font-size:13px;color:var(--muted);margin:6px 4px}</style>
 <p>Ogre Quest by Adrian Millward-Sadler, FH JOANNEUM. Inspired by <a href="https://www.lycoming.edu/library/plagiarism-game/" target="_blank" rel="noopener">Goblin Threat</a> (Lycoming College); independent version, not affiliated with or endorsed by Lycoming College. Text and artwork CC BY 4.0, code MIT.</p>
-<p>The sounds are stand-ins until the real clips are added.</p>
+<p>Sound effects from Freesound and OpenGameArt; see the credits at the end of the game and CREDITS.md.</p>
 </footer>
 
 <script>
@@ -311,6 +311,7 @@ const ROOMS=[
  {name:'Test Beds',qs:['T1','T2','T3','T4'],toast:'Four ogres are tampering with the Test Beds.'},
  {name:"Ogre King's Lair",qs:['F1','F2','F3','F4','F5'],toast:"Welcome to the Ogre King's Lair! Beat his four guards and the King himself will face you.",king:true}
 ];
+const SOUNDCREDITS=[["evening in the forest", "reinsamba", "CC BY 4.0", "https://freesound.org/s/18765/"], ["glass_house1", "themfish", "CC BY 4.0", "https://freesound.org/s/34201/"], ["Evil Laugh", "AntumDeluge", "CC0", "https://opengameart.org/content/evil-laugh"], ["small crowd yelling 'YEAH'", "Tomlija", "CC BY 3.0", "https://freesound.org/s/99636/"], ["hooray", "Vesperia94", "CC0", "https://freesound.org/s/403057/"], ["Short Crowd Cheer 2", "qubodup", "CC0", "https://freesound.org/s/182572/"], ["Au yeah", "", "CC0", "https://opengameart.org/content/au-yeah"], ["20060413.doorlock", "dobroide", "CC BY 4.0", "https://freesound.org/s/18048/"], ["bookslapthud2", "buzzbox", "CC BY 3.0", "https://freesound.org/s/23989/"], ["hit_rattle", "buzzbox", "CC BY 3.0", "https://freesound.org/s/23994/"], ["box falls (2)", "FreqMan", "CC BY 4.0", "https://freesound.org/s/43595/"], ["rolling-office-chair", "elonen", "CC0", "https://freesound.org/s/15475/"], ["light-switch", "TwistedLemon", "CC BY 4.0", "https://freesound.org/s/375/"], ["Cash Register Purchase", "Zott820", "CC0", "https://freesound.org/s/209578/"], ["Earthquake 1 - Big", "OGsoundFX", "CC BY 4.0", "https://freesound.org/s/423120/"], ["072510_crowd_applause_06", "moxobna", "CC0", "https://freesound.org/s/102105/"], ["Puff of Smoke", "qubodup", "CC0", "https://freesound.org/s/714257/"]];
 const TOTAL=ROOMS.reduce((n,r)=>n+r.qs.length,0);
 const OK_WORDS=['Correct!','Spot on!','Well done!','Ogre beaten!'];
 const BAD_WORDS=['Not quite.','The ogre laughs.','Close, but no.'];
@@ -497,7 +498,7 @@ const SFX={
  applause(){for(let i=0;i<16;i++)noise(i*.12,.1,.15,1500)}
 };
 /* real clips: put them in an audio folder next to index.html; until a clip exists, the stand-in above plays */
-const FILES={forest:'forest',crash:'crash',laugh:'laugh',cheer1:'cheer-yeah',cheer2:'cheer-hooray',cheer3:'cheer-claps',cheer4:'cheer-au-yeah',door:'door',drop:'drop-bag',bin:'drop-bin',box:'box-falls',chair:'chair',switch:'light-switch',till:'till',rumble:'rumble',applause:'applause'};
+const FILES={poof:'poof',forest:'forest',crash:'crash',laugh:'laugh',cheer1:'cheer-yeah',cheer2:'cheer-hooray',cheer3:'cheer-claps',cheer4:'cheer-au-yeah',door:'door',drop:'drop-bag',bin:'drop-bin',box:'box-falls',chair:'chair',switch:'light-switch',till:'till',rumble:'rumble',applause:'applause'};
 const CLIP={};let clipsLoaded=false;
 function loadClips(){if(clipsLoaded)return;clipsLoaded=true;for(const k in FILES){const a=new Audio();a.preload='auto';a.addEventListener('canplaythrough',()=>{CLIP[k]=a;if(k==='forest'&&ambient&&!ambient.pause){startAmbient()}},{once:true});a.src='audio/'+FILES[k]+'.mp3'}}
 function clip(n){const a=CLIP[n];if(!a||muted)return !!a;try{const c=a.cloneNode();c.volume=.9;c.play().catch(()=>{})}catch(e){}return true}
@@ -684,7 +685,7 @@ function victory(){
  },2600);
 }
 function credits(){
- show(`<div class="card" role="dialog"><h2>Credits</h2><p>Ogre Quest by Adrian Millward-Sadler, FH JOANNEUM. Questions based on FH JOANNEUM's Study and Examination Regulations, its Guideline for Good Scientific Practice and its Digital Code of Conduct.</p><p>Inspired by Goblin Threat, created by Mary Broussard with questions by Jessica Urick Oberlin, for Snowden Library, Lycoming College. This is an independent version.</p><p>Sound effects: credits will be listed here once the real clips are added.</p><div class="row"><button class="big" id="back">Back</button></div></div>`);
+ show(`<div class="card" role="dialog"><h2>Credits</h2><p>Ogre Quest by Adrian Millward-Sadler, FH JOANNEUM. Questions based on FH JOANNEUM's Study and Examination Regulations, its Guideline for Good Scientific Practice and its Digital Code of Conduct.</p><p>Inspired by Goblin Threat, created by Mary Broussard with questions by Jessica Urick Oberlin, for Snowden Library, Lycoming College. This is an independent version.</p><p>Sound effects (trimmed, converted to MP3 and volume-adjusted):</p><ul>${SOUNDCREDITS.map(c=>`<li><a href="${c[3]}" target="_blank" rel="noopener">${c[0]}</a>${c[1]?' by '+c[1]:' (creator named on the linked page)'}, ${c[2]}</li>`).join('')}</ul><div class="row"><button class="big" id="back">Back</button></div></div>`);
  $('#back').addEventListener('click',victory2);
 }
 function victory2(){busy=true;const w=wrongs===0?'without a single wrong answer. Astonishing!':`with ${wrongs} wrong ${wrongs===1?'answer':'answers'} along the way.`;show(`<div class="card" role="dialog"><h2>The campus is saved!</h2><p>You beat all ${TOTAL} ogres ${w}</p><div class="row"><button class="ghostbtn" id="cred">Credits</button><button class="big" id="again">Play again</button></div></div>`);$('#again').addEventListener('click',()=>{location.hash='';location.reload()});$('#cred').addEventListener('click',credits)}
