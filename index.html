@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ogre Quest</title>
+<meta name="claude:search" content="A browser game about academic integrity: players search illustrated campus rooms for hidden ogres, click them, and answer questions on plagiarism, citation and responsible AI use. Each correct answer banishes an ogre; clearing a room opens the door to the next, ending in the Ogre King's lair. A light-hearted fantasy quiz game in the style of a hidden-object adventure.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e3f4,#120e1d);--ink:light-dark(#1d1530,#efe9fb);--card:light-dark(#ffffff,#221a36);--line:light-dark(#d6cde6,#3a2f55);--frame:#2a1f4a;--gold:#ffb627;--ok:#178a64;--bad:#d2402c;--muted:light-dark(#5b5070,#b7acd0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1040px;margin:0 auto;padding:16px}
+.game{background:var(--frame);border-radius:18px;padding:10px;box-shadow:0 10px 30px #0004}
+.stage{position:relative;aspect-ratio:5/3;border-radius:12px;overflow:hidden;background:#1b2a55;user-select:none;-webkit-user-select:none}
+.stage svg{display:block;width:100%;height:100%}
+.stage.dim svg{filter:brightness(.35)}
+.stage.shake{animation:quake .12s 14}
+@keyframes quake{25%{transform:translate(-4px,2px)}75%{transform:translate(4px,-2px)}}
+.hud{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;color:#efe9fb;padding:10px 6px 4px;font-size:15px}
+.hud .rooms,#pips{display:flex;gap:6px;align-items:center}
+.pip{width:22px;height:22px;border-radius:6px;background:#463a6e;display:grid;place-items:center;font-size:12px;color:#cfc4ee}
+.pip.done{background:var(--gold);color:#2a1f4a}
+.pip.now{outline:2px solid var(--gold)}
+.hud .left b{color:var(--gold);font-size:20px}
+.mute{background:#463a6e;color:#efe9fb;border:0;border-radius:10px;padding:8px 14px;min-height:44px}
+</style>
+
+<div class="wrap">
+<div class="game">
+<div class="stage" id="stage">
+<svg id="svg" viewBox="0 0 1000 600" role="img" aria-label="Game scene">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1838"/><stop offset="1" stop-color="#3d2f6b"/></linearGradient>
+  <radialGradient id="lampglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+  <radialGradient id="torch" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".6"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+  <pattern id="chk" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#e8e1d2"/><rect width="30" height="30" fill="#c9c0ad"/><rect x="30" y="30" width="30" height="30" fill="#c9c0ad"/></pattern>
+  <pattern id="hz" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="40" height="40" fill="#f2c230"/><rect width="20" height="40" fill="#1e1e22"/></pattern>
+  <symbol id="ogre" viewBox="0 0 100 120">
+    <path d="M22 40 L4 28 L20 52 Z" fill="var(--sk,#8aa0c8)"/>
+    <path d="M78 40 L96 28 L80 52 Z" fill="var(--sk,#8aa0c8)"/>
+    <ellipse cx="50" cy="92" rx="35" ry="30" fill="var(--sk,#8aa0c8)"/>
+    <path d="M17 96 Q50 126 83 96 L82 120 L18 120 Z" fill="#7a5230"/>
+    <path d="M17 96 Q50 126 83 96" stroke="#5a3a20" stroke-width="3" fill="none"/>
+    <ellipse cx="14" cy="100" rx="9" ry="8" fill="var(--sk,#8aa0c8)"/>
+    <ellipse cx="86" cy="100" rx="9" ry="8" fill="var(--sk,#8aa0c8)"/>
+    <ellipse cx="50" cy="46" rx="31" ry="28" fill="var(--sk,#8aa0c8)"/>
+    <path d="M41 21 Q45 6 50 18 Q55 4 59 21" stroke="#3b2a1a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M32 35 L46 39 M54 39 L68 35" stroke="#2a1f1a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="40" cy="44" r="5.5" fill="#fff"/><circle cx="60" cy="44" r="5.5" fill="#fff"/>
+    <circle cx="41" cy="45" r="2.6" fill="#1a1a1a"/><circle cx="59" cy="45" r="2.6" fill="#1a1a1a"/>
+    <ellipse cx="50" cy="54" rx="8" ry="6.5" fill="var(--sk2,#6d82ab)"/>
+    <path d="M33 63 Q50 76 67 63 Q50 70 33 63 Z" fill="#3a1a1a" stroke="#2a1f1a" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M37 65 L39 55 L43 66 Z" fill="#fff8e1"/><path d="M63 65 L61 55 L57 66 Z" fill="#fff8e1"/>
+  </symbol>
+</defs>
+
+<g id="campus">
+  <rect width="1000" height="600" fill="url(#sky)"/>
+  <circle cx="830" cy="95" r="42" fill="#f4ecc8"/><circle cx="846" cy="85" r="40" fill="#1a2350" opacity=".35"/>
+  <g fill="#fff" opacity=".8" id="stars"></g>
+  <rect y="470" width="1000" height="130" fill="#2c4a3a"/>
+  <path d="M440 600 L470 470 L530 470 L560 600 Z" fill="#8a8172"/>
+  <rect x="200" y="210" width="600" height="262" fill="#d9d3c7"/>
+  <rect x="200" y="196" width="600" height="18" fill="#9c958a"/>
+  <rect x="440" y="150" width="120" height="50" fill="#bfb8ab"/>
+  <g id="wins"></g>
+  <rect x="465" y="400" width="70" height="72" fill="#3a3550"/>
+  <rect x="455" y="388" width="90" height="12" fill="#6a6355"/>
+  <text x="500" y="238" text-anchor="middle" font-size="16" font-weight="700" fill="#4a4438" letter-spacing="1">UNIVERSITY</text>
+  <g fill="#1f3a2c"><circle cx="120" cy="430" r="55"/><circle cx="160" cy="455" r="40"/><circle cx="880" cy="430" r="58"/><circle cx="845" cy="458" r="38"/></g>
+  <rect x="113" y="470" width="14" height="40" fill="#4a3322"/><rect x="873" y="470" width="14" height="40" fill="#4a3322"/>
+  <g id="roofOgres" class="roof">
+    <use href="#ogre" width="100" height="120" transform="translate(255,110) scale(.8)" style="--sk:#8aa0c8;--sk2:#6d82ab"/>
+    <use href="#ogre" width="100" height="120" transform="translate(600,108) scale(.85)" style="--sk:#c9a24a;--sk2:#a8842f"/>
+    <use href="#ogre" width="100" height="120" transform="translate(455,62) scale(.75)" style="--sk:#a67fa6;--sk2:#86618a"/>
+  </g>
+  <rect id="flash" width="1000" height="600" fill="#fff" opacity="0" pointer-events="none"/>
+</g>
+<g id="rooms"></g>
+</svg>
+<div id="layer"></div>
+</div>
+<div class="hud">
+  <div class="rooms" aria-label="Rooms cleared"><span>Rooms</span><span id="pips"></span></div>
+  <div class="left" id="left" aria-live="polite"></div>
+  <button class="mute" id="mute" aria-pressed="false">Sound on</button>
+</div>
+</div>
+</div>
+
+<style>
+#layer{position:absolute;inset:0;pointer-events:none}
+#layer>*{pointer-events:auto}
+#layer>.toast{pointer-events:none}
+.title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4%;background:linear-gradient(#0f183800,#0f1838cc 70%)}
+.title h1{margin:0;font:900 clamp(34px,8vw,84px)/1.05 "Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--gold);text-shadow:0 4px 0 #6b2f0f,0 8px 20px #000a}
+.title p{margin:8px 0 18px;color:#efe9fb;font-size:clamp(15px,2.2vw,20px);max-width:34em}
+.big{background:var(--gold);color:#2a1f4a;border:0;border-radius:12px;padding:12px 28px;font-weight:800;font-size:18px;min-height:48px;box-shadow:0 4px 0 #a86f00}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #a86f00}
+.ghostbtn{background:none;border:2px solid var(--line);color:var(--ink);border-radius:12px;padding:10px 18px;min-height:48px;font-weight:700}
+.card{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:min(92%,640px);max-height:90%;overflow:auto;background:var(--card);color:var(--ink);border-radius:16px;padding:18px 20px;box-shadow:0 10px 30px #0006;font-size:clamp(15px,2vw,18px)}
+.card p{margin:0 0 12px}
+.card .row{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.card h2{margin:0 0 8px;font-size:clamp(22px,3vw,30px);line-height:1.1}
+.card ul{margin:0 0 12px;padding-left:20px;font-size:14px}
+.toast{position:absolute;left:50%;top:4%;transform:translateX(-50%);background:#2a1f4acc;color:#fff;padding:8px 16px;border-radius:10px;font-size:15px;max-width:90%;text-align:center}
+.panel{position:absolute;inset:3%;background:var(--card);color:var(--ink);border-radius:16px;padding:20px 22px;overflow:auto;box-shadow:0 10px 40px #000a}
+.panel h2{margin:0 0 4px;font-size:15px;color:var(--muted);font-weight:600}
+.panel .q{font-size:clamp(17px,2.1vw,21px);font-weight:650;line-height:1.35;margin:0 0 14px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:light-dark(#f3eefb,#2e2449);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:10px 14px;min-height:48px;font-size:16px}
+.opt .k{flex:none;width:30px;height:30px;border-radius:8px;background:var(--frame);color:#fff;display:grid;place-items:center;font-weight:800}
+.opt:hover:not(:disabled){border-color:var(--gold)}
+.opt.no{border-color:var(--bad);background:light-dark(#fde9e5,#4a2424);opacity:.8}
+.opt.yes{border-color:var(--ok);background:light-dark(#e3f5ee,#173d31)}
+.opt:disabled{cursor:default}
+.passage{margin:0;font-size:17px;line-height:1.8;background:light-dark(#f7f4fc,#281f40);border-radius:12px;padding:14px 16px}
+.seg{padding:1px 2px;border-radius:4px;cursor:pointer}
+.seg[aria-disabled]{cursor:default}
+.seg:hover:not([aria-disabled]){background:light-dark(#fff0c2,#4a3d1c)}
+.seg.no{text-decoration:line-through;text-decoration-color:var(--bad)}
+.seg.yes{background:light-dark(#c9eedd,#1f5a45)}
+.fb{margin-top:14px;border-radius:12px;padding:14px 16px;border:2px solid}
+.fb.ok{border-color:var(--ok);background:light-dark(#e3f5ee,#173d31)}
+.fb.bad{border-color:var(--bad);background:light-dark(#fde9e5,#3d1f1f)}
+.fb b{display:block;font-size:18px;margin-bottom:4px}
+.fb p{margin:0 0 8px}
+.fb .src{font-size:14px;color:var(--muted)}
+.fb .row{display:flex;justify-content:flex-end;margin-top:6px}
+.fb button{background:var(--frame);color:#fff;border:0;border-radius:10px;padding:10px 20px;min-height:44px;font-weight:700}
+.tray{display:flex;flex-wrap:wrap;gap:8px;min-height:52px;padding:8px;border:2px dashed var(--line);border-radius:12px;margin-bottom:12px}
+.chip{background:var(--frame);color:#fff;border:0;border-radius:10px;padding:9px 12px;font-size:15px;min-height:44px;text-align:left;touch-action:none}
+.chip.sel{outline:3px solid var(--gold)}
+.chip.locked{background:var(--ok);cursor:default}
+.chip.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.bins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bin{border:2px solid var(--line);border-radius:12px;padding:10px;min-height:120px;background:light-dark(#f7f4fc,#281f40);display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--ink)}
+.bin>span{font-weight:800;font-size:17px}
+.bin.hot{border-color:var(--gold);background:light-dark(#fff6df,#3a3020)}
+.ghost{position:fixed;pointer-events:none;z-index:50;opacity:.9;transform:translate(-50%,-50%) rotate(-2deg)}
+.hint{font-size:14px;color:var(--muted);margin:-6px 0 10px}
+@media (max-width:520px){.title p{display:none}.title h1{margin-bottom:12px}}
+@media (max-width:720px){
+ .panel,.card{position:fixed;inset:auto 0 0 0;transform:none;width:auto;max-height:88vh;border-radius:16px 16px 0 0;z-index:40}
+ .panel{top:6vh}
+}
+/* scene behaviour */
+.roof{opacity:0;transform:translateY(30px);transition:opacity .4s,transform .4s}
+.roof.on{opacity:1;transform:none}
+.spot,.deco{cursor:pointer}
+.spot.opened{cursor:default}
+.spot,.spot .dl,.spot .dr{transform-box:fill-box}
+.spot .dl,.spot .dr{transition:transform .6s}
+.spot .dl{transform-origin:left center}.spot .dr{transform-origin:right center}
+.spot.opened .dl,.spot.opened .dr{transform:scaleX(.08)}
+.mv{transition:transform .8s cubic-bezier(.3,.7,.3,1)}
+#s0b.opened{transform:translateX(-200px)}
+#s0c{transform-origin:bottom left}#s0c.opened{transform:translate(-70px,92px) rotate(-14deg) scaleY(.7)}
+#s1a{transform-origin:left bottom}#s1a.opened{transform:translate(-20px,30px) rotate(-78deg)}
+#s1c{transform-origin:bottom center}#s1c.opened{transform:translateX(70px) rotate(16deg)}
+#s2b{transform-origin:left bottom}#s2b.opened{transform:rotate(-90deg)}
+#s2c.opened{transform:translateX(165px) rotate(4deg)}
+#s3a{transform-origin:top center}#s3a.opened{transform:scaleY(.12)}
+#s3b{transform-origin:bottom left}#s3b.opened{transform:translate(-30px,100px) rotate(-8deg) scaleY(.55)}
+#s3c{transform-origin:bottom center}#s3c.opened{transform:translateX(-130px) scale(.95,.7)}
+#s4a.opened{transform:translateX(130px)}
+#s4b{transform-origin:left bottom}#s4b.opened{transform:rotate(-82deg)}
+#s5a{transform-origin:left bottom}#s5a.opened{transform:translate(-30px,20px) rotate(-80deg)}
+#s5c.opened{transform:translateY(150px) scale(1.08)}
+#s6a{transform-origin:bottom center}#s6a.opened{transform:scaleY(.12)}
+#s6b{transform-origin:left bottom}#s6b.opened{transform:rotate(-105deg)}
+#s6c{transform-origin:bottom right}#s6c.opened{transform:translateX(120px) rotate(14deg)}
+.ogre{pointer-events:none}
+.ogre.live{pointer-events:auto;cursor:pointer}
+.ogre.live:hover use,.ogre.live:focus use{filter:drop-shadow(0 0 6px #ffd56b)}
+.ogre.gone{animation:poof .6s forwards;transform-box:fill-box;transform-origin:center}
+@keyframes poof{to{opacity:0;scale:.2}}
+.peeker{transition:transform .45s ease-in-out}
+.peeker.peek{transform:translate(var(--px,0px),var(--py,0px)) rotate(var(--pr,0deg))}
+.king.live use{filter:drop-shadow(0 0 10px #ffcf3f)}
+.door .glow{opacity:0;transition:opacity .6s}
+.door .leaf{transition:transform .8s;transform-box:fill-box;transform-origin:left center}
+.door.open{cursor:pointer}
+.door.open .glow{opacity:1}
+.door.open .leaf{transform:scaleX(.18)}
+.door.open .lock{display:none}
+.blink{animation:blink 1.4s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.flame{animation:flick .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom center}
+@keyframes flick{to{transform:scale(.85,1.12)}}
+</style>
+
+<footer class="wrap" style="padding-top:0">
+<style>footer p{font-size:13px;color:var(--muted);margin:6px 4px}</style>
+<p>Ogre Quest by Adrian Millward-Sadler, FH JOANNEUM. Inspired by <a href="https://www.lycoming.edu/library/plagiarism-game/" target="_blank" rel="noopener">Goblin Threat</a> (Lycoming College); independent version, not affiliated with or endorsed by Lycoming College. Text and artwork CC BY 4.0, code MIT.</p>
+<p>The sounds are stand-ins until the real clips are added.</p>
+</footer>
+
+<script>
+{
+/* ================= content ================= */
+const GSP='https://cdn3.fh-joanneum.at/media/2023/12/Guideline-for-Good-Scientific-Practice-and-Prevention-of-Research-Misconduct_2023-11-07.pdf';
+const REG='https://cdn3.fh-joanneum.at/media/2025/09/Study-and-Examination-Regulations_Ver_1.7_valid_from_2025_08_12.pdf';
+const DCOC='https://cdn3.fh-joanneum.at/media/2023/12/Digital-Code-of-Conduct.pdf';
+const CHI='https://www.chicagomanualofstyle.org/tools_citationguide.html';
+const G=s=>['Guideline for Good Scientific Practice, '+s,GSP],R=s=>['Study and Examination Regulations, '+s,REG],C=['Chicago Manual of Style, Citation Quick Guide',CHI];
+const TF=['True','False'];
+const QS={
+L1:{type:'sort',q:'Drag each ending into the right bin. Citing your sources…',bins:TF,
+ items:[["credits other people's ideas and work",0],['lets readers find and check your evidence',0],['shows your claims rest on more than opinion',0],["is required by FHJ's Guideline for Good Scientific Practice",0],['is only needed when you copy words exactly',1],['makes your reference list look longer and more impressive',1]],
+ fb:"Citing credits others' ideas and lets readers check your evidence, whether you quote or paraphrase. FHJ requires all outside input, from texts to data and AI output, to be cited accurately.",src:G('GSP summary for teaching practice')},
+L2:{type:'mc',q:"Lena takes careful notes in her own words. In her report she leaves out the citations, because none of the wording is the author's. Is Lena plagiarising?",opts:TF,ans:0,
+ fb:"Ideas need a citation even when every word is yours. FHJ's guideline requires the ideas, texts, data and results of others to be cited.",src:G('Section 4')},
+L3:{type:'mc',q:'Jakob finds a journal article through the FHJ library databases. When may he use its content without citing it?',
+ opts:['When he only uses the abstract','When the article is behind a paywall, so few people will check','When the lecturer already mentioned it in class','Never'],ans:3,
+ fb:"Every source whose content you use needs a citation, wherever you found it. The abstract is still the authors' work.",src:G('GSP summary for teaching practice')},
+L4:{type:'mc',q:'Which is the best description of paraphrasing?',
+ opts:["Restating the source's idea in your own words and sentence structure, with a citation",'Condensing a long passage into a few sentences','Swapping a few words for synonyms','Translating the passage into English'],ans:0,
+ fb:"A paraphrase keeps the meaning but uses your own words and structure, and it still needs a citation. Swapping synonyms is patchwriting, and a translated passage is still the author's work.",src:G('Section 4')},
+R1:{type:'sort',q:'Which of these can happen at FHJ when work is obtained by fraud, for example through plagiarism or forbidden AI use?',bins:TF,
+ items:[['the assessment is declared invalid',0],['the invalid attempt still counts towards your total number of attempts',0],["you're excluded from an exam if caught using unauthorised aids",0],['a degree obtained fraudulently is withdrawn, even after graduation',0],["nothing, as long as it's your first time",1],['you simply resit and the invalid attempt is forgotten',1]],
+ fb:'An assessment obtained by fraud is declared invalid, and that attempt still counts towards your limit. A degree obtained fraudulently can be withdrawn later.',src:R('§17(8)')},
+R2:{type:'mc',q:"Matteo didn't read the syllabus, so he didn't know AI tools were banned in his course. Does that excuse him?",opts:TF,ans:1,
+ fb:"Every syllabus must state the course's rules, including any limits on AI tools, so reading it is your job. Not knowing a rule doesn't make breaking it acceptable.",src:R('§12(3)')},
+R3:{type:'mc',q:"Sophie's thesis gets a similarity score of 4% from FHJ's plagiarism software. What does that prove?",
+ opts:['Nothing is plagiarised, because anything under 5% is safe','The software has officially cleared her thesis','Nothing on its own: the report is only an indication, and her supervisor decides together with the head of programme'],ans:2,
+ fb:'The plagiarism report gives only an indication and can neither confirm nor rule out misconduct. Only the supervisor, together with the head of the degree programme, can establish that plagiarism happened.',src:G('Section 5.2.2')},
+R4:{type:'sort',q:'Tobias signs the declaration in his thesis. What is he confirming?',bins:['I confirm','Not part of it'],
+ items:[['the thesis is my own work',0],['every source and AI tool I used is cited and marked',0],["it hasn't been submitted elsewhere for a degree",0],['my supervisor has checked every source',1],['I used no AI at any stage',1]],
+ fb:'The declaration confirms your authorship and that every source and AI tool you used is cited and marked. A false statement can lead to a negative assessment, revocation of the degree and prosecution.',src:G('Section 5.2.1')},
+C1:{type:'mc',q:"Mei's syllabus is at level 3: selected AI tools may be used, and it names DeepL. She uses ChatGPT to rephrase a paragraph. Is that allowed?",
+ opts:['Yes, all chatbots count as the same kind of tool','Yes, as long as she declares it','No, only the tools named in the syllabus are permitted'],ans:2,
+ fb:"Only AI systems the lecturer has explicitly approved in the syllabus may be used for assessed work. Declaring an unapproved tool doesn't make it allowed.",src:R('§13(5)')},
+C2:{type:'sort',q:'Lukas used these tools while writing his report. Which uses must he declare?',bins:['Must be declared','No declaration needed'],
+ items:[['ChatGPT suggestions that shaped his research question',0],['DeepL translating a German passage he quotes',0],['Quillbot rewording two of his paragraphs',0],['Grammarly rewriting sentences in his draft',0],['an AI image generator for his title figure',0],["Word's built-in spell check",1],["Word's automatic table of contents",1]],
+ fb:'AI output must be cited and its use explained, and that includes translation tools and writing assistants such as Grammarly. Only everyday functions built into your word processor, such as its spell check, need no separate citation.',src:G('Section 4')},
+C3:{type:'mc',q:"Elif pastes a chatbot's answer into her lab report as her own text, unmarked. What is it?",
+ opts:["Fine, because no person wrote it, so nobody's work is taken",'Fine, if she changes a few words first','Plagiarism, and the assessment can be declared invalid'],ans:2,
+ fb:"Submitting AI-generated text as your own work counts as plagiarism under FHJ's Digital Code of Conduct. Work obtained this way can be declared invalid.",src:R('§17(8)')},
+C4:{type:'mc',q:'Nikola asks a chatbot for a figure for his report. He replies "Are you sure?", and the chatbot apologises and gives a different figure. Which one should he use?',
+ opts:['The first one, because it came before any pressure','The second one, because the chatbot corrected itself','Neither, until he has checked it against a reliable source'],ans:2,
+ fb:"Chatbots may change their answer just because you push back, and either answer can be a hallucination. FHJ's guideline requires AI output to be checked critically before you use it.",src:G('Section 4')},
+S1:{type:'mc',q:'Original, from Gruber (2021, 14): “Regenerative braking recovers part of the vehicle’s kinetic energy, but its contribution drops sharply at low speeds, where the friction brakes still do most of the work.” Which version is acceptable in a report?',
+ opts:["Regenerative braking regains some of the car's kinetic energy, but its share falls steeply at low speeds, where friction brakes still do most of the work (Gruber 2021, 14).",'Gruber (2021, 14) notes that energy recovery through braking becomes much less effective as a vehicle slows, so conventional brakes carry most of the load at low speed.','Regenerative braking makes friction brakes unnecessary at all speeds (Gruber 2021, 14).'],ans:1,
+ fb:"Version A keeps the original's structure and only swaps words, so it's patchwriting even with a citation. Version C cites the source but changes what it says.",src:G('Section 4')},
+S2:{type:'mc',q:'What is patchwriting?',
+ opts:['Stitching together copied phrases from several sources into your own text','Writing a reference list in more than one citation style','Using in-text citations without a reference list'],ans:0,
+ fb:"Patchwriting joins phrases copied from several sources, so the words aren't really yours. Even with citations it isn't a real paraphrase, and markers may treat it as plagiarism.",src:G('Section 5')},
+S3:{type:'click',q:'Click the part of this passage that tells you where the information came from.',
+ parts:['Battery capacity in electric vehicles falls noticeably in cold weather. ','Below 0 °C, usable range can drop by a fifth or more ','(Novak and Weiss 2023, 41)','. Drivers in alpine regions therefore plan their charging stops more cautiously.'],ans:2,
+ fb:'In Chicago author-date, the citation in brackets gives the author, year and page, and sits inside the sentence before the full stop. The full details go in the reference list.',src:C},
+S4:{type:'mc',q:'A source from 2022 has five authors: Huber, Kovač, Lang, Moser and Pichler. How do you cite it in the text in Chicago author-date?',
+ opts:['(Huber, Kovač, Lang, Moser and Pichler 2022)','(Huber et al. 2022)','[3]','(Huber 2022 et al.)'],ans:1,
+ fb:"For four or more authors, Chicago author-date gives only the first author's name followed by et al. in the text. All five names still appear in the reference list.",src:C},
+CA1:{type:'sort',q:'What needs a citation? Sort these into the right bin.',bins:['Cite it','No citation needed'],
+ items:[["another writer's ideas",0],["another writer's exact words",0],['figures, images or data from a source',0],['output from an AI tool',0],['your own experiences and observations',1],['common knowledge in your field',1]],
+ fb:"Anything that comes from someone or something else needs a citation, AI output included. Your own experience and genuine common knowledge don't.",src:G('GSP summary for teaching practice')},
+CA2:{type:'mc',q:'Hannah writes that water boils at 100 °C at standard atmospheric pressure, with no citation. Is that acceptable?',opts:TF,ans:0,
+ fb:"Facts that any reader in your field already knows don't need a citation. Anything you had to look up does, so cite when in doubt.",src:null},
+CA3:{type:'sort',q:'David wants to reuse parts of a report he wrote last semester in a new course. Sort his options.',bins:['Good idea','Bad idea'],
+ items:[['ask the lecturer first',0],['reference his earlier report wherever he reuses it',0],['hand it in again unchanged, since he wrote it',1],['change a few words so it looks new',1]],
+ fb:"Reusing your own earlier text without referencing it counts as self-plagiarism under FHJ's guideline. Ask the lecturer first, and cite your earlier work if they agree.",src:G('Section 4')},
+CA4:{type:'mc',q:'Zara wants to include a diagram from a journal article in her report. How should she do it?',
+ opts:['Cite the source in the figure caption and list it in the references',"No citation, because images don't count as text",'No citation, because the diagram is old and probably public domain'],ans:0,
+ fb:'Figures and images from other sources need a citation just like text, in the caption and in the reference list. Public domain status affects whether you may reuse something, not whether you must credit it.',src:G('GSP summary for teaching practice')},
+T1:{type:'mc',q:"Jonas's test run crashes before the last three measurements. His deadline is tomorrow, so he fills the gaps with values that fit the curve and presents them as measured. What is this?",
+ opts:['Fine, since the values are realistic','Fine, because nobody can tell the difference','Fabrication of data, which is research misconduct'],ans:2,
+ fb:"Inventing values and presenting them as measurements is fabrication, which FHJ's guideline lists as misconduct. Report the failed run honestly and explain the gap.",src:G('Section 5')},
+T2:{type:'mc',q:'Ana asks a chatbot for five references for her literature review. It gives her five neat Chicago entries. What should she do?',
+ opts:['Paste them in, since chatbots are good at formatting references','Check only that the formatting is correct','Check that each source exists and says what she needs, then read it herself'],ans:2,
+ fb:"Chatbots can invent sources that look perfectly real, and FHJ's guideline treats careless adoption of such hallucinations as misconduct. Only cite what you've found and read yourself.",src:G('Section 5')},
+T3:{type:'mc',q:"Priya's notes are a mess. She can't remember where some facts came from, so she adds citations to sources she thinks probably covered them. What is this?",
+ opts:['Fine, as long as the sources probably exist','A harmless shortcut','Misrepresenting her sources, which counts as misconduct'],ans:2,
+ fb:'A citation tells your reader exactly where a claim comes from, so a guessed one misleads them. Go back and find the real source, or leave the claim out.',src:G('Section 5')},
+T4:{type:'mc',q:"Marco is writing his thesis at a car manufacturer. He wants a public chatbot to summarise the company's confidential test results. What should he do?",
+ opts:["Go ahead, since it's only a summary",'Go ahead, but delete the chat afterwards',"Check his confidentiality agreement and ask the company first; without explicit permission, don't upload the data"],ans:2,
+ fb:"Uploading company or personal data to a cloud AI tool can breach your confidentiality agreement. FHJ's Digital Code of Conduct asks you to use only trustworthy tools that comply with data protection rules.",src:['Digital Code of Conduct, rules 15 and 16 (in German)',DCOC]},
+F1:{type:'mc',q:'Felix uses a sentence word for word from a technical report. What does he need?',
+ opts:['An in-text citation','An entry in the reference list','Quotation marks around the words','A and B','A, B and C'],ans:4,
+ fb:"A direct quote needs quotation marks, an in-text citation and a reference list entry. Without the quotation marks, readers can't tell which words are the author's.",src:C},
+F2:{type:'mc',q:'Katharina asks an AI tool to tighten her discussion section. It changes “may contribute to brake fade” to “causes brake fade”. Who is responsible if the claim turns out to be wrong?',
+ opts:['The AI tool, because it made the change','The company that built the tool','Katharina, because she submits the text'],ans:2,
+ fb:"You're responsible for everything you submit, AI edits included, so check that no change has shifted your meaning or strengthened your claims. FHJ's guideline treats careless, unchecked adoption of AI output as misconduct.",src:G('Section 5')},
+F3:{type:'mc',q:'Omar found the same information in three articles. He read and used two of them. What should he cite?',
+ opts:["Only one of them, it doesn't matter which",'All three, to look thorough','The two he actually read and used'],ans:2,
+ fb:"Cite the sources you actually used, so readers can follow your path to the claim. Citing something you haven't read misrepresents your research.",src:G('GSP summary for teaching practice')},
+F4:{type:'sort',q:'In a course where AI may be used for specific purposes, sort these uses.',bins:['Supports your work','Crosses the line'],
+ items:[['brainstorming possible topics',0],["asking for a hostile reviewer's critique of your draft",0],['finding sources that you then read yourself',0],['checking your text for inconsistent terminology',0],['generating your discussion section and submitting it as your own',1],['asking for plausible data to replace a failed test run',1]],
+ fb:"AI can support your thinking and your checking, but it can't replace your own analysis or your data. Which uses are allowed in a course always depends on its syllabus.",src:R('§13(5)')},
+F5:{type:'sort',q:"You're not sure whether your use of a source or an AI tool is allowed. Sort these options.",bins:['Good idea','Bad idea'],
+ items:[['check the course syllabus',0],['ask the lecturer',0],['ask your thesis supervisor',0],['guess and hope for the best',1],['ask a chatbot what FHJ allows',1],['do whatever a classmate did',1]],
+ fb:"The syllabus sets out each course's rules, and your lecturer or supervisor can tell you how they apply. A chatbot doesn't know your course's rules.",src:R('§12(3)')}
+};
+const ROOMS=[
+ {name:'Library',qs:['L1','L2','L3','L4'],toast:'Four ogres are hiding in the Library. Click anything that looks suspicious.'},
+ {name:'Lecture Room',qs:['R1','R2','R3','R4'],toast:'Four ogres have crept into the Lecture Room. Search carefully.'},
+ {name:'Computer Lab',qs:['C1','C2','C3','C4'],toast:'Four ogres are lurking in the Computer Lab, and they love a chatbot.'},
+ {name:'Study Area',qs:['S1','S2','S3','S4'],toast:'Four ogres are lounging in the Study Area.'},
+ {name:'Canteen',qs:['CA1','CA2','CA3','CA4'],toast:'Four ogres are raiding the Canteen.'},
+ {name:'Test Beds',qs:['T1','T2','T3','T4'],toast:'Four ogres are tampering with the Test Beds.'},
+ {name:"Ogre King's Lair",qs:['F1','F2','F3','F4','F5'],toast:"Welcome to the Ogre King's Lair! Beat his four guards and the King himself will face you.",king:true}
+];
+const TOTAL=ROOMS.reduce((n,r)=>n+r.qs.length,0);
+const OK_WORDS=['Correct!','Spot on!','Well done!','Ogre beaten!'];
+const BAD_WORDS=['Not quite.','The ogre laughs.','Close, but no.'];
+
+/* ================= scenes ================= */
+const SK=[['#8aa0c8','#6d82ab'],['#c9a24a','#a8842f'],['#a67fa6','#86618a'],['#7fb0a8','#5f8f88'],['#c97a5a','#a85f43'],['#9a9aa8','#7c7c8a']];
+const U=k=>`<use href="#ogre" width="100" height="120" style="--sk:${SK[k][0]};--sk2:${SK[k][1]}"`;
+const og=(id,x,y,s,k,l)=>`<g class="ogre" id="${id}" tabindex="-1" role="button" aria-label="${l}" transform="translate(${x},${y}) scale(${s})">${U(k)}/></g>`;
+const pk=(id,x,y,s,k,l,px,py,pr)=>`<g transform="translate(${x},${y})"><g class="ogre peeker" id="${id}" tabindex="-1" role="button" aria-label="${l}" style="--px:${px}px;--py:${py}px;--pr:${pr}deg">${U(k)} transform="scale(${s})"/></g></g>`;
+const sp=(id,o,l,inner,sfx)=>`<g class="spot mv" id="${id}" data-og="${o}" data-sfx="${sfx||'open'}" tabindex="0" role="button" aria-label="${l}">${inner}</g>`;
+const dc=(l,sfx,act,inner)=>`<g class="deco" data-sfx="${sfx}" data-act="${act||''}" tabindex="0" role="button" aria-label="${l}">${inner}</g>`;
+const door=(next,wall)=>`<g class="door" tabindex="-1" role="button" aria-label="Door to the ${next}"><rect x="886" y="180" width="102" height="292" fill="#3b2213"/><rect class="glow" x="896" y="190" width="82" height="282" fill="#ffd56b"/><rect class="leaf" x="896" y="190" width="82" height="282" fill="${wall||'#8a5a34'}" stroke="#5a3420" stroke-width="3"/><circle class="leaf" cx="964" cy="336" r="5" fill="#e3c06a"/><g class="lock"><rect x="924" y="320" width="26" height="22" rx="3" fill="#c9a24a"/><path d="M929 320 V312 a8 8 0 0 1 16 0 V320" stroke="#c9a24a" stroke-width="4" fill="none"/></g><rect x="878" y="150" width="118" height="26" rx="4" fill="#e3d6ad"/><text x="937" y="168" text-anchor="middle" font-size="${next.length>13?11:14}" font-weight="700" fill="#3b2213">${next}</text></g>`;
+let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+const pal=['#9c2f3a','#2f5f9c','#c9a24a','#3f7d4f','#6b3f8a','#b85d2a','#d9d3c7','#2a6f78'];
+const pc=()=>pal[Math.floor(rnd()*8)];
+function shelfBooks(x0,x1,rows){let s='';rows.forEach(y=>{let x=x0;while(x<x1-8){const w=10+Math.floor(rnd()*14),h=46+Math.floor(rnd()*20);if(x+w>x1)break;s+=`<rect x="${x}" y="${y-h}" width="${w}" height="${h}" fill="${pc()}"/>`;x+=w+1}});return s}
+const floorLines=c=>`<g stroke="${c}" stroke-width="2"><line x1="0" y1="510" x2="1000" y2="510"/><line x1="0" y1="555" x2="1000" y2="555"/><line x1="140" y1="470" x2="140" y2="510"/><line x1="420" y1="510" x2="420" y2="555"/><line x1="700" y1="470" x2="700" y2="510"/><line x1="260" y1="555" x2="260" y2="600"/><line x1="820" y1="555" x2="820" y2="600"/></g>`;
+
+const SCENES=[
+/* 0 Library */ ()=>`
+<rect width="1000" height="470" fill="#23506a"/><rect y="455" width="1000" height="15" fill="#1a3d52"/><rect y="470" width="1000" height="130" fill="#8a5a34"/>${floorLines('#6e4426')}
+<ellipse cx="560" cy="540" rx="250" ry="38" fill="#7d2f3c" opacity=".85"/>
+<rect x="30" y="80" width="160" height="210" fill="#e3d6ad"/><rect x="40" y="90" width="140" height="190" fill="#142a4f"/><circle cx="140" cy="135" r="18" fill="#f4ecc8"/>
+<g fill="#fff"><circle cx="70" cy="120" r="1.6"/><circle cx="100" cy="200" r="1.3"/><circle cx="160" cy="230" r="1.5"/><circle cx="65" cy="250" r="1.2"/></g>
+<rect x="108" y="90" width="5" height="190" fill="#e3d6ad"/><rect x="40" y="183" width="140" height="5" fill="#e3d6ad"/>
+${pk('o0p',186,150,.46,2,'Ogre at the window',-52,0,8)}
+<path d="M164 66 Q196 180 178 300 L240 300 Q228 180 242 66 Z" fill="#a8343a"/><path d="M200 80 Q214 180 208 296" stroke="#7e2228" stroke-width="3" fill="none"/>
+<path d="M8 66 Q40 180 24 300 L58 300 Q46 180 50 66 Z" fill="#a8343a"/><rect x="0" y="58" width="246" height="12" rx="6" fill="#5a3420"/>
+<rect x="240" y="60" width="264" height="410" fill="#5a3420"/><rect x="252" y="72" width="240" height="306" fill="#3b2213"/>
+${shelfBooks(256,488,[144,222,300,376])}
+<g fill="#5a3420"><rect x="252" y="146" width="240" height="8"/><rect x="252" y="224" width="240" height="8"/><rect x="252" y="302" width="240" height="8"/></g>
+<rect x="252" y="386" width="240" height="74" fill="#1c1208"/>
+<clipPath id="cup0"><rect x="252" y="386" width="240" height="74"/></clipPath>
+<g clip-path="url(#cup0)">${og('o0a',326,384,.82,1,'Ogre in the cupboard')}</g>
+${sp('s0a','o0a','Cupboard doors under the bookshelf',`<rect class="dl" x="252" y="386" width="120" height="74" fill="#7a4a28" stroke="#4a2a14" stroke-width="3"/><rect class="dr" x="372" y="386" width="120" height="74" fill="#7a4a28" stroke="#4a2a14" stroke-width="3"/><circle cx="362" cy="423" r="4" fill="#e3c06a" class="dl"/><circle cx="382" cy="423" r="4" fill="#e3c06a" class="dr"/>`)}
+<rect x="528" y="318" width="160" height="110" rx="26" fill="#2f7d6d"/><rect x="514" y="380" width="34" height="90" rx="14" fill="#276a5c"/><rect x="668" y="380" width="34" height="90" rx="14" fill="#276a5c"/>
+<rect x="540" y="410" width="136" height="44" rx="10" fill="#348a78"/><rect x="540" y="452" width="10" height="22" fill="#3b2213"/><rect x="666" y="452" width="10" height="22" fill="#3b2213"/>
+${og('o0c',559,318,1,0,'Ogre in the armchair')}
+${sp('s0c','o0c','Heap of coats on the armchair',`<path d="M536 344 Q560 300 610 318 Q660 296 684 346 L690 430 Q610 452 530 430 Z" fill="#c4683a"/><path d="M556 330 Q600 370 640 322 L660 420 Q600 440 548 418 Z" fill="#3d5f9a"/><path d="M600 352 L606 430" stroke="#2b4675" stroke-width="3"/><circle cx="596" cy="372" r="3" fill="#e3c06a"/><circle cx="597" cy="392" r="3" fill="#e3c06a"/><circle cx="598" cy="412" r="3" fill="#e3c06a"/><path d="M640 330 Q676 350 670 420" stroke="#9e4f28" stroke-width="10" fill="none" stroke-linecap="round"/>`)}
+<circle cx="770" cy="330" r="90" fill="url(#lampglow)"/><rect x="712" y="372" width="156" height="12" fill="#6e4426"/><rect x="720" y="384" width="12" height="86" fill="#5a3420"/><rect x="848" y="384" width="12" height="86" fill="#5a3420"/><rect x="770" y="384" width="78" height="40" fill="#5a3420"/>
+<path d="M752 372 L752 330" stroke="#c9a24a" stroke-width="4"/><path d="M728 330 Q752 300 778 330 Z" fill="#2f8a52"/><rect x="790" y="350" width="54" height="22" fill="#9c2f3a"/><rect x="796" y="338" width="46" height="12" fill="#2f5f9c"/><rect x="728" y="356" width="18" height="16" rx="3" fill="#e9e2d0"/>
+${door('Lecture Room')}
+${og('o0b',70,334,.9,3,'Ogre behind the book cart')}
+${sp('s0b','o0b','Book cart',`<rect x="34" y="318" width="190" height="10" fill="#9aa3ad"/><rect x="34" y="400" width="190" height="10" fill="#9aa3ad"/><rect x="34" y="478" width="190" height="10" fill="#9aa3ad"/><rect x="34" y="318" width="8" height="170" fill="#7c858f"/><rect x="216" y="318" width="8" height="170" fill="#7c858f"/>${shelfBooks(44,214,[398,476])}<circle cx="56" cy="496" r="12" fill="#2b2b33"/><circle cx="202" cy="496" r="12" fill="#2b2b33"/><path d="M224 330 Q250 330 250 300" stroke="#7c858f" stroke-width="7" fill="none" stroke-linecap="round"/>`)}`,
+
+/* 1 Lecture Room */ ()=>`
+<rect width="1000" height="470" fill="#34466e"/><rect y="470" width="1000" height="130" fill="#5b4636"/>
+<rect x="40" y="90" width="250" height="180" fill="#5a3a22"/><rect x="50" y="100" width="230" height="160" fill="#2d3b36"/>
+<text x="165" y="150" text-anchor="middle" font-size="22" fill="#e8e6dc" font-family="'Comic Sans MS','Chalkboard SE',cursive">Deadline: Friday!</text>
+<path d="M80 195 Q140 175 200 198 T255 192" stroke="#e8e6dc" stroke-width="2" fill="none"/><path d="M90 225 L180 225" stroke="#e8e6dc" stroke-width="2"/><rect x="60" y="262" width="210" height="8" fill="#5a3a22"/>
+${pk('o1p',606,140,.55,2,'Ogre behind the projection screen',60,0,-8)}
+<rect x="320" y="38" width="360" height="14" rx="6" fill="#3a3a44"/><rect x="330" y="52" width="340" height="210" fill="#eef0f4"/>
+<text x="500" y="100" text-anchor="middle" font-size="22" font-weight="700" fill="#2a1f4a">Academic Integrity 101</text>
+<g fill="#9aa3c0"><rect x="370" y="125" width="220" height="8"/><rect x="370" y="150" width="250" height="8"/><rect x="370" y="175" width="190" height="8"/><rect x="370" y="200" width="230" height="8"/></g>
+${og('o1a',80,332,.85,4,'Ogre behind the stacked chairs')}
+${sp('s1a','o1a','Stack of chairs',`<line x1="76" y1="300" x2="76" y2="472" stroke="#8c8f96" stroke-width="5"/><line x1="196" y1="300" x2="196" y2="472" stroke="#8c8f96" stroke-width="5"/>${[0,1,2,3,4,5].map(i=>`<rect x="${66+i*2}" y="${300+i*22}" width="136" height="22" rx="6" fill="${i%2?'#c9721f':'#d9822b'}"/>`).join('')}<rect x="182" y="250" width="22" height="182" rx="6" fill="#b86518"/>`)}
+<rect x="420" y="330" width="140" height="140" fill="#2a1a0c"/>
+${og('o1b',448,344,.85,0,'Ogre inside the lectern')}
+${sp('s1b','o1b','Front panel of the lectern',`<rect class="dl" x="420" y="330" width="140" height="140" fill="#8a5a34" stroke="#5a3420" stroke-width="3"/><rect class="dl" x="440" y="350" width="100" height="40" fill="#7a4a28"/><circle class="dl" cx="545" cy="410" r="5" fill="#e3c06a"/>`)}
+<rect x="405" y="316" width="170" height="16" fill="#6e4426"/><path d="M455 316 L468 288 L522 288 L532 316 Z" fill="#555c66"/>
+${og('o1c',712,332,.85,3,'Ogre behind the plant')}
+${sp('s1c','o1c','Big potted plant',`<g fill="#2f7d4a"><ellipse cx="740" cy="300" rx="40" ry="24" transform="rotate(-30 740 300)"/><ellipse cx="790" cy="290" rx="42" ry="22" transform="rotate(25 790 290)"/><ellipse cx="760" cy="350" rx="60" ry="34"/><ellipse cx="715" cy="380" rx="36" ry="20" transform="rotate(-20 715 380)"/><ellipse cx="810" cy="375" rx="38" ry="20" transform="rotate(20 810 375)"/><ellipse cx="765" cy="262" rx="20" ry="36"/></g><g fill="#24653b"><ellipse cx="745" cy="335" rx="30" ry="14" transform="rotate(-15 745 335)"/><ellipse cx="785" cy="330" rx="30" ry="14" transform="rotate(15 785 330)"/></g><path d="M722 398 L808 398 L796 470 L734 470 Z" fill="#c2613a"/><rect x="716" y="392" width="98" height="12" rx="4" fill="#a8502e"/>`)}
+${dc('Light switch','switch','lights','<rect x="852" y="292" width="18" height="28" rx="3" fill="#e9e2d0"/><rect x="858" y="298" width="6" height="12" rx="2" fill="#b8b2a2"/>')}
+${door('Computer Lab')}
+<rect y="530" width="1000" height="70" fill="#3d3027"/>
+${[0,1,2,3,4,5,6,7,8,9].map(i=>`<rect x="${i*100+12}" y="508" width="76" height="62" rx="14" fill="#8c2f39"/>`).join('')}`,
+
+/* 2 Computer Lab */ ()=>`
+<rect width="1000" height="470" fill="#2c3e50"/><rect y="470" width="1000" height="130" fill="#565b66"/>${floorLines('#4a4f58')}
+<rect x="380" y="60" width="240" height="150" fill="#c9ccd3"/><rect x="390" y="70" width="220" height="130" fill="#132544"/>
+${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<rect x="390" y="${74+i*12}" width="220" height="5" fill="#9aa3ad" opacity=".85"/>`).join('')}
+<rect x="40" y="120" width="130" height="350" fill="#121418"/>
+${og('o2a',55,240,1,5,'Ogre in the server rack')}
+${sp('s2a','o2a','Server rack door',`<rect class="dl" x="40" y="120" width="130" height="350" fill="#2b3038" stroke="#111" stroke-width="3"/><g class="dl">${[0,1,2,3,4,5,6,7].map(i=>`<rect x="58" y="${145+i*38}" width="94" height="22" rx="3" fill="#3a404a"/><circle class="blink" style="animation-delay:${i*.17}s" cx="70" cy="${156+i*38}" r="3" fill="${i%3?'#4ade80':'#fbbf24'}"/><circle cx="82" cy="${156+i*38}" r="3" fill="#60a5fa"/>`).join('')}</g>`)}
+${pk('o2p',452,300,.5,2,'Ogre behind a monitor',0,-48,0)}
+<rect x="220" y="380" width="640" height="12" fill="#c9ccd3"/><rect x="232" y="392" width="10" height="78" fill="#8c8f96"/><rect x="838" y="392" width="10" height="78" fill="#8c8f96"/>
+${[250,420,600].map(x=>`<rect x="${x}" y="290" width="120" height="78" rx="4" fill="#111"/><rect x="${x+6}" y="296" width="108" height="64" fill="#1e4d6b"/>${[0,1,2,3].map(j=>`<rect x="${x+14}" y="${306+j*13}" width="${40+((x+j*37)%50)}" height="5" fill="${j%2?'#7dd3fc':'#a7f3d0'}"/>`).join('')}<rect x="${x+52}" y="368" width="16" height="12" fill="#333"/>`).join('')}
+<rect x="760" y="338" width="86" height="42" rx="4" fill="#d9dbe0"/><rect x="772" y="330" width="62" height="10" fill="#b8bbc2"/><rect x="772" y="358" width="62" height="6" fill="#444"/>
+${og('o2b',304,404,.55,1,'Ogre in a cardboard box')}
+${sp('s2b','o2b','Cardboard box under the desk',`<rect x="280" y="400" width="100" height="70" fill="#b8874f"/><path d="M280 400 L298 388 L380 388 L380 400 Z" fill="#9c6f3d"/><rect x="326" y="400" width="10" height="70" fill="#d8c08a"/><text x="331" y="448" text-anchor="middle" font-size="10" font-weight="700" fill="#5a3a1a">CABLES</text>`)}
+${og('o2c',602,380,.7,3,'Ogre behind the office chair')}
+${sp('s2c','o2c','Office chair',`<rect x="590" y="360" width="100" height="92" rx="16" fill="#3d4a6b"/><ellipse cx="640" cy="455" rx="66" ry="12" fill="#2f3a55"/><rect x="634" y="465" width="12" height="22" fill="#666"/><path d="M590 492 L690 492" stroke="#555" stroke-width="6" stroke-linecap="round"/><circle cx="592" cy="498" r="6" fill="#222"/><circle cx="640" cy="498" r="6" fill="#222"/><circle cx="688" cy="498" r="6" fill="#222"/>`,'chair')}
+${door('Study Area')}`,
+
+/* 3 Study Area */ ()=>`
+<rect width="1000" height="470" fill="#5b4a78"/><rect y="470" width="1000" height="130" fill="#b5844f"/>${floorLines('#9a6c3c')}
+<rect x="30" y="80" width="170" height="200" fill="#e3d6ad"/><rect x="40" y="90" width="150" height="180" fill="#142a4f"/><circle cx="80" cy="130" r="15" fill="#f4ecc8"/><rect x="112" y="90" width="5" height="180" fill="#e3d6ad"/>
+<g fill="#3f7d4f"><circle cx="230" cy="250" r="16"/><circle cx="245" cy="232" r="14"/></g><rect x="222" y="262" width="30" height="24" fill="#c2613a"/>
+${pk('o3p',470,190,.6,0,'Ogre behind the whiteboard',-112,0,-8)}
+<rect x="420" y="140" width="180" height="180" fill="#9aa3ad"/><rect x="428" y="148" width="164" height="164" fill="#f4f6f8"/>
+<text x="510" y="190" text-anchor="middle" font-size="16" font-weight="700" fill="#2f5f9c">Group project</text><text x="510" y="214" text-anchor="middle" font-size="14" fill="#9c2f3a">due Monday!</text>
+<path d="M450 250 L570 250 M450 272 L540 272" stroke="#3f7d4f" stroke-width="3"/>
+<path d="M450 320 L440 460 M570 320 L580 460" stroke="#7c858f" stroke-width="6"/><circle cx="440" cy="466" r="7" fill="#333"/><circle cx="580" cy="466" r="7" fill="#333"/>
+<rect x="240" y="370" width="140" height="10" fill="#6e4426"/>
+${og('o3a',272,384,.72,4,'Ogre under the table')}
+${sp('s3a','o3a','Tablecloth on the study table',`<path d="M234 368 L386 368 L394 470 L226 470 Z" fill="#e6dfc8"/><path d="M226 470 L394 470" stroke="#c9bfa0" stroke-width="6"/><path d="M262 372 L254 466 M310 372 L310 466 M358 372 L366 466" stroke="#d6cdb0" stroke-width="2"/>`)}
+<rect x="262" y="346" width="40" height="22" fill="#2f5f9c"/><rect x="268" y="336" width="32" height="10" fill="#c9a24a"/><rect x="338" y="350" width="16" height="18" rx="3" fill="#e9e2d0"/>
+<rect x="620" y="330" width="250" height="86" rx="20" fill="#c46a3a"/><rect x="604" y="380" width="34" height="90" rx="14" fill="#a8562e"/><rect x="852" y="380" width="34" height="90" rx="14" fill="#a8562e"/>
+<rect x="628" y="410" width="234" height="44" rx="10" fill="#d47a48"/><rect x="636" y="452" width="10" height="20" fill="#3b2213"/><rect x="846" y="452" width="10" height="20" fill="#3b2213"/>
+${og('o3b',692,316,.85,2,'Ogre under the cushions')}
+${sp('s3b','o3b','Pile of cushions on the sofa',`<rect x="660" y="330" width="80" height="70" rx="18" fill="#2f5f9c" transform="rotate(-10 700 365)"/><rect x="720" y="320" width="80" height="76" rx="18" fill="#c9a24a" transform="rotate(8 760 358)"/><rect x="678" y="376" width="110" height="56" rx="18" fill="#6b3f8a"/><rect x="700" y="300" width="60" height="50" rx="14" fill="#2a6f78" transform="rotate(-4 730 325)"/>`)}
+${og('o3c',72,370,.85,1,'Ogre behind the beanbag')}
+${sp('s3c','o3c','Beanbag',`<path d="M48 478 Q30 380 110 360 Q190 350 214 420 Q226 480 190 484 Z" fill="#3d8ab8"/><path d="M80 400 Q120 380 170 410" stroke="#2f6f96" stroke-width="4" fill="none"/>`)}
+${door('Canteen')}`,
+
+/* 4 Canteen */ ()=>`
+<rect width="1000" height="470" fill="#e09a63"/><rect y="300" width="1000" height="170" fill="#f0e6d6"/>
+<g stroke="#ddd0bb" stroke-width="2">${[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19].map(i=>`<line x1="${i*50}" y1="300" x2="${i*50}" y2="470"/>`).join('')}<line x1="0" y1="350" x2="1000" y2="350"/><line x1="0" y1="400" x2="1000" y2="400"/></g>
+<rect y="470" width="1000" height="130" fill="url(#chk)"/>
+<rect x="360" y="50" width="300" height="110" rx="6" fill="#2b2b33"/><text x="510" y="86" text-anchor="middle" font-size="18" font-weight="700" fill="#ffd56b">Today</text><text x="510" y="112" text-anchor="middle" font-size="15" fill="#f0e6d6">Schnitzel · Goulash · Salad</text><text x="510" y="138" text-anchor="middle" font-size="13" fill="#f0e6d6">Free ogre detection with every meal</text>
+${og('o4a',60,330,.95,5,'Ogre behind the vending machine')}
+${sp('s4a','o4a','Vending machine',`<rect x="40" y="160" width="130" height="310" rx="6" fill="#b8323a"/><rect x="54" y="176" width="80" height="220" fill="#d8eef6"/>${[0,1,2,3,4].map(r=>[0,1,2].map(c=>`<rect x="${60+c*25}" y="${186+r*42}" width="18" height="26" rx="3" fill="${['#c9a24a','#2f5f9c','#3f7d4f','#9c2f3a','#6b3f8a'][(r+c)%5]}"/>`).join('')).join('')}<rect x="142" y="190" width="18" height="60" rx="3" fill="#7a1f26"/><rect x="60" y="414" width="70" height="30" fill="#2b2b33"/>`)}
+${pk('o4p',466,250,.5,1,'Ogre hiding in the soup pot',0,-62,0)}
+<rect x="440" y="240" width="100" height="62" rx="8" fill="#7c858f"/><ellipse cx="490" cy="240" rx="54" ry="8" fill="#9aa3ad"/><rect x="428" y="256" width="14" height="8" rx="3" fill="#5c636b"/><rect x="538" y="256" width="14" height="8" rx="3" fill="#5c636b"/>
+<rect x="320" y="296" width="490" height="12" fill="#b9bec6"/><rect x="330" y="308" width="470" height="162" fill="#9aa1aa"/>
+${[350,560].map(x=>`<rect x="${x}" y="276" width="70" height="20" rx="3" fill="#e9e2d0"/><ellipse cx="${x+35}" cy="276" rx="26" ry="7" fill="#d9822b"/>`).join('')}
+${dc('Till','till','',`<rect x="690" y="252" width="80" height="44" rx="4" fill="#3a3a44"/><rect x="700" y="236" width="50" height="18" rx="3" fill="#2b2b33"/><rect x="704" y="240" width="42" height="10" fill="#4ade80" opacity=".8"/><g fill="#9aa3ad">${[0,1,2].map(r=>[0,1,2,3].map(c=>`<rect x="${700+c*15}" y="${260+r*10}" width="10" height="6"/>`).join('')).join('')}</g>`)}
+<rect x="810" y="200" width="68" height="270" fill="#d8eef6"/><g stroke="#b6d6e6" stroke-width="4"><line x1="810" y1="270" x2="878" y2="270"/><line x1="810" y1="380" x2="878" y2="380"/></g>
+${og('o4c',813,292,.62,0,'Ogre in the fridge')}
+${sp('s4c','o4c','Fridge door',`<rect class="dl" x="804" y="190" width="80" height="282" rx="6" fill="#e6e8ec" stroke="#b9bec6" stroke-width="3"/><rect class="dl" x="870" y="290" width="6" height="60" rx="3" fill="#9aa3ad"/>`)}
+${og('o4b',318,370,.8,3,'Ogre behind the crates')}
+${sp('s4b','o4b','Stack of crates',`${[0,1,2].map(i=>`<rect x="${300+(i==1?6:0)}" y="${350+i*40}" width="110" height="40" fill="#c8a26a" stroke="#8a6a3a" stroke-width="3"/><path d="M${300+(i==1?6:0)} ${370+i*40} h110" stroke="#a8844c" stroke-width="2"/>`).join('')}<text x="358" y="416" text-anchor="middle" font-size="12" font-weight="700" fill="#5a3a1a">POTATOES</text>`)}
+${door('Test Beds')}
+${[180,600].map(x=>`<ellipse cx="${x}" cy="540" rx="70" ry="14" fill="#7a4a28"/><rect x="${x-6}" y="540" width="12" height="50" fill="#5a3420"/>`).join('')}`,
+
+/* 5 Test Beds */ ()=>`
+<rect width="1000" height="470" fill="#4b5058"/><rect y="470" width="1000" height="130" fill="#66696e"/><rect y="455" width="1000" height="16" fill="url(#hz)"/>
+<path d="M0 560 L1000 560" stroke="#f2c230" stroke-width="5" stroke-dasharray="30 20"/>
+<rect x="612" y="72" width="256" height="156" fill="#2b2f36"/><rect x="622" y="82" width="236" height="136" fill="#8fb3c9"/><path d="M640 90 L690 210 M700 90 L740 190" stroke="#c9e0ee" stroke-width="6" opacity=".6"/>
+<text x="740" y="62" text-anchor="middle" font-size="14" font-weight="700" fill="#d9dbe0">CONTROL ROOM</text>
+${pk('o5p',712,222,.55,4,'Ogre in the control room',0,-62,0)}
+<rect x="600" y="228" width="280" height="80" fill="#4b5058"/><rect x="606" y="226" width="268" height="8" fill="#2b2f36"/>
+${og('o5a',50,330,.95,2,'Ogre behind the tyre stack')}
+${sp('s5a','o5a','Stack of tyres',`${[0,1,2,3,4].map(i=>`<rect x="38" y="${290+i*36}" width="124" height="36" rx="16" fill="#222327"/><rect x="58" y="${300+i*36}" width="84" height="16" rx="8" fill="#3a3b40"/>`).join('')}`)}
+<rect x="640" y="280" width="140" height="190" fill="#1f1f24"/>
+${og('o5b',666,334,.9,1,'Ogre in the tool cabinet')}
+${sp('s5b','o5b','Tool cabinet doors',`<rect class="dl" x="640" y="280" width="70" height="190" fill="#b8323a" stroke="#7a1f26" stroke-width="3"/><rect class="dr" x="710" y="280" width="70" height="190" fill="#b8323a" stroke="#7a1f26" stroke-width="3"/><rect class="dl" x="698" y="350" width="6" height="40" rx="3" fill="#d9dbe0"/><rect class="dr" x="716" y="350" width="6" height="40" rx="3" fill="#d9dbe0"/>`)}
+<rect x="200" y="448" width="400" height="22" fill="#2b2f36"/><ellipse cx="290" cy="454" rx="40" ry="8" fill="#7c858f"/><ellipse cx="510" cy="454" rx="40" ry="8" fill="#7c858f"/>
+<text x="400" y="500" text-anchor="middle" font-size="13" font-weight="700" fill="#d9dbe0">CHASSIS DYNAMOMETER</text>
+${og('o5c',352,330,.9,3,'Ogre behind the test car')}
+${sp('s5c','o5c','Test car on the rollers',`<path d="M222 440 L222 392 Q226 372 262 366 L312 362 L352 326 Q368 316 392 316 L470 316 Q492 318 508 336 L536 362 L566 368 Q586 374 588 398 L588 440 Z" fill="#c23b3b"/><path d="M362 334 L392 326 L440 326 L440 362 L330 362 Z" fill="#2d3e52"/><path d="M452 326 L476 326 Q490 328 500 340 L520 362 L452 362 Z" fill="#2d3e52"/><circle cx="290" cy="440" r="32" fill="#1e1e22"/><circle cx="290" cy="440" r="14" fill="#9aa3ad"/><circle cx="510" cy="440" r="32" fill="#1e1e22"/><circle cx="510" cy="440" r="14" fill="#9aa3ad"/><rect x="566" y="384" width="20" height="10" rx="3" fill="#ffe9a8"/>`,'engine')}
+<path d="M150 0 L150 120 Q150 160 190 170 L210 175" stroke="#7c858f" stroke-width="18" fill="none"/>
+${door("Ogre King's Lair",'#5a4a6a')}`,
+
+/* 6 Lair */ ()=>`
+<rect width="1000" height="600" fill="#231a2e"/><rect y="470" width="1000" height="130" fill="#3a2d2a"/>
+<path d="M0 0 L0 600 L60 600 Q30 400 70 200 Q50 80 120 0 Z" fill="#17111f"/><path d="M1000 0 L1000 600 L950 600 Q990 380 940 220 Q960 90 880 0 Z" fill="#17111f"/><path d="M0 0 L1000 0 L1000 40 Q700 90 500 50 Q300 90 0 40 Z" fill="#17111f"/>
+${[250,750].map(x=>`<circle cx="${x}" cy="150" r="90" fill="url(#torch)"/><rect x="${x-5}" y="150" width="10" height="50" fill="#5a3420"/><path class="flame" d="M${x} 112 Q${x+18} 140 ${x} 154 Q${x-18} 140 ${x} 112 Z" fill="#ffb627"/><path class="flame" d="M${x} 126 Q${x+9} 142 ${x} 152 Q${x-9} 142 ${x} 126 Z" fill="#fff1b8"/>`).join('')}
+${og('o6a',62,140,.85,4,'Ogre behind the banner')}
+${sp('s6a','o6a','Hanging banner',`<rect x="36" y="72" width="140" height="8" rx="4" fill="#c9a24a"/><path d="M44 80 L168 80 L168 320 L106 290 L44 320 Z" fill="#6b1f3a"/><path d="M78 150 L86 124 L98 140 L106 116 L114 140 L126 124 L134 150 Z" fill="#ffcf3f"/><path d="M44 80 L168 80" stroke="#c9a24a" stroke-width="4"/>`)}
+<rect x="410" y="150" width="180" height="290" rx="12" fill="#4a2a5a"/><path d="M410 160 L430 120 L450 160 L470 110 L500 160 L530 110 L550 160 L570 120 L590 160 Z" fill="#c9a24a"/><rect x="396" y="380" width="208" height="44" rx="8" fill="#5a3470"/><rect x="404" y="424" width="16" height="46" fill="#3b2213"/><rect x="580" y="424" width="16" height="46" fill="#3b2213"/>
+<g class="ogre king" id="king" tabindex="-1" role="button" aria-label="The Ogre King" transform="translate(430,208) scale(1.4)">${U(2)}/><path d="M32 22 L34 6 L42 14 L50 2 L58 14 L66 6 L68 22 Z" fill="#ffcf3f" stroke="#a87a10" stroke-width="1.5"/><circle cx="50" cy="12" r="2.5" fill="#d2402c"/><path d="M18 96 Q50 126 82 96 L84 120 L16 120 Z" fill="#7a1f3a"/></g>
+${og('o6b',178,372,.6,1,'Ogre in the treasure chest')}
+<g pointer-events="none"><rect x="150" y="410" width="124" height="60" fill="#7a4a28" stroke="#4a2a14" stroke-width="3"/><rect x="150" y="430" width="124" height="8" fill="#c9a24a"/><rect x="204" y="420" width="16" height="22" rx="3" fill="#c9a24a"/></g>
+${sp('s6b','o6b','Lid of the treasure chest',`<path d="M146 412 L146 388 Q212 352 278 388 L278 412 Z" fill="#8a5a34" stroke="#4a2a14" stroke-width="3"/><path d="M146 400 Q212 366 278 400" stroke="#c9a24a" stroke-width="5" fill="none"/>`)}
+${og('o6c',716,350,.85,5,'Ogre behind the pile of stolen essays')}
+${sp('s6c','o6c','Pile of stolen essays',`${[0,1,2,3,4,5,6].map(i=>`<rect x="${690+(i%2)*10}" y="${450-i*18}" width="150" height="20" fill="${i%3==0?'#f4ecc8':i%3==1?'#e6dfc8':'#d9d3c7'}" stroke="#b5aa8a" transform="rotate(${(i%3-1)*3} 765 ${460-i*18})"/>`).join('')}<text x="760" y="372" text-anchor="middle" font-size="11" font-weight="700" fill="#6b1f3a" transform="rotate(-3 760 372)">THESIS</text><text x="770" y="426" text-anchor="middle" font-size="11" font-weight="700" fill="#2f5f9c">ESSAY</text>`)}
+${pk('o6p',890,330,.7,0,'Ogre behind a boulder',0,-58,0)}
+<path d="M852 472 Q850 380 900 350 Q960 330 990 400 L996 472 Z" fill="#4a3f52"/><path d="M880 380 Q910 360 940 372" stroke="#5c5068" stroke-width="5" fill="none"/>`
+];
+
+/* ================= sound (stand-ins) ================= */
+let ac=null,muted=false,ci=0,ambient=null;
+function actx(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){ac=null}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
+function tone(f,t0,d,type,g,f2){const a=actx();if(!a||muted)return;const t=a.currentTime+t0,o=a.createOscillator(),v=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g||.2,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v).connect(a.destination);o.start(t);o.stop(t+d+.05)}
+function noise(t0,d,g,hp){const a=actx();if(!a||muted)return;const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource();s.buffer=b;const fl=a.createBiquadFilter();fl.type='highpass';fl.frequency.value=hp||800;const v=a.createGain();v.gain.value=g||.3;s.connect(fl).connect(v).connect(a.destination);s.start(a.currentTime+t0)}
+const SFX={
+ forest(){[0,.5,1.1,1.9,2.6].forEach(t=>tone(2300+Math.random()*900,t,.09,'sine',.04,3300))},
+ crash(){noise(0,1,.55,1400);tone(90,0,.4,'sine',.3,40)},
+ laugh(){[0,.26,.52,.78].forEach((t,i)=>tone(170-i*12,t,.2,'sawtooth',.12,120))},
+ open(){tone(240,0,.14,'square',.05,150)},
+ correct(){const s=[[523,659,784,1047],[587,740,880],[440,554,659,880]][ci++%3];s.forEach((f,i)=>tone(f,i*.09,.28,'triangle',.16))},
+ wrong(){[392,370,349,311].forEach((f,i)=>tone(f,i*.3,i==3?.9:.28,'sawtooth',.07))},
+ poof(){noise(0,.35,.25,2200)},
+ drop(){tone(150,0,.16,'sine',.3,70)},
+ bin(){noise(0,.12,.25,3000);tone(300,0,.08,'square',.04,200)},
+ door(){tone(190,0,.9,'sawtooth',.04,95);noise(.85,.2,.2,300)},
+ chair(){for(let i=0;i<10;i++)tone(80+Math.random()*30,i*.08,.08,'square',.03)},
+ switch(){tone(1800,0,.03,'square',.08);tone(1400,.08,.03,'square',.06)},
+ till(){tone(1568,0,.5,'triangle',.18);tone(2093,.12,.6,'triangle',.14);noise(.05,.2,.15,2000)},
+ engine(){tone(60,0,1.2,'sawtooth',.12,140)},
+ rumble(){tone(55,0,2.5,'sawtooth',.14,35);noise(0,2.5,.2,60)},
+ applause(){for(let i=0;i<16;i++)noise(i*.12,.1,.15,1500)}
+};
+function play(n){try{SFX[n]&&SFX[n]()}catch(e){}}
+function startAmbient(){stopAmbient();play('forest');ambient=setInterval(()=>play('forest'),3200)}
+function stopAmbient(){if(ambient){clearInterval(ambient);ambient=null}}
+
+/* ================= setup ================= */
+const $=s=>document.querySelector(s);
+const layer=$('#layer'),stage=$('#stage');
+const svgNS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(svgNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
+for(let i=0;i<40;i++)el('circle',{cx:rnd()*1000,cy:rnd()*190,r:.6+rnd()*1.4},$('#stars'));
+for(let r=0;r<3;r++)for(let c=0;c<8;c++){if(r==2&&(c==3||c==4))continue;el('rect',{x:222+c*72,y:256+r*46,width:48,height:30,fill:rnd()<.55?'#f6d26b':'#4b5470'},$('#wins'))}
+$('#rooms').innerHTML=SCENES.map((f,i)=>`<g id="room${i}" display="none">${f()}</g>`).join('');
+
+$('#mute').addEventListener('click',e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.setAttribute('aria-pressed',String(muted))});
+const onAct=(node,fn)=>{node.addEventListener('click',fn);node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}})};
+
+let roomIdx=-1,left=0,queue=[],busy=false,peekTimer=null,wrongs=0;
+const roomEl=()=>$('#room'+roomIdx);
+
+function hud(){
+ $('#pips').innerHTML=ROOMS.map((r,i)=>`<span class="pip${i<roomIdx||roomIdx>=ROOMS.length?' done':''}${i==roomIdx?' now':''}" title="${r.name}">${i==6?'♛':i+1}</span>`).join('');
+ $('#left').innerHTML=roomIdx<0||roomIdx>=ROOMS.length?'':`Ogres left in the ${ROOMS[roomIdx].name}: <b>${left}</b>`;
+}
+function show(html){layer.innerHTML=html}
+function toast(t,ms){show(`<div class="toast" role="status">${t}</div>`);if(ms)setTimeout(()=>{const x=layer.querySelector('.toast');if(x&&x.textContent===t)layer.innerHTML=''},ms)}
+
+/* spots, ogres, decos, doors */
+document.querySelectorAll('.spot').forEach(sp=>{
+ const og=document.getElementById(sp.dataset.og);
+ onAct(sp,()=>{if(sp.classList.contains('opened')||busy)return;sp.classList.add('opened');sp.setAttribute('tabindex','-1');sp.blur();play(sp.dataset.sfx);setTimeout(()=>{og.classList.add('live');og.setAttribute('tabindex','0')},500)});
+});
+document.querySelectorAll('.ogre').forEach(og=>{
+ onAct(og,()=>{if(!og.classList.contains('live')||og.classList.contains('gone')||busy)return;busy=true;if(!og.dataset.q)og.dataset.q=queue.shift();play('laugh');ask(og)});
+});
+document.querySelectorAll('.deco').forEach(d=>onAct(d,()=>{play(d.dataset.sfx);if(d.dataset.act==='lights'){stage.classList.add('dim');setTimeout(()=>stage.classList.remove('dim'),700)}}));
+document.querySelectorAll('.door').forEach(d=>onAct(d,()=>{if(d.classList.contains('open')&&!busy)enterRoom(roomIdx+1)}));
+
+/* ================= intro ================= */
+function title(){
+ roomIdx=-1;hud();
+ show(`<div class="title"><h1>Ogre Quest</h1><p>The Plagiarism Ogres have invaded campus. Only your knowledge of honest academic work can drive them out.</p><button class="big" id="go">Start</button></div>`);
+ $('#go').addEventListener('click',()=>{actx();story(0)});
+}
+const STORY=[
+ {t:'Late one evening, the campus was quiet. Theses were being written, sources were being cited, and all was well.',fx:()=>startAmbient()},
+ {t:"Then, with a terrible crash, a band of Plagiarism Ogres stormed the buildings! They want to wreck the university's academic integrity.",fx:()=>{stopAmbient();play('crash');const f=$('#flash');f.setAttribute('opacity','.85');setTimeout(()=>f.setAttribute('opacity','0'),120);setTimeout(()=>{$('#roofOgres').classList.add('on');play('laugh')},700)}},
+ {t:"Search each room and click anything that looks suspicious. When you find an ogre, click it and answer its question. Get it right and the ogre vanishes for good. Clear every room to reach the Ogre King's Lair.",fx:()=>{},btn:'Enter the Library'}
+];
+function story(i){
+ const s=STORY[i];
+ show(`<div class="card" role="dialog" aria-live="polite"><p>${s.t}</p><div class="row"><button class="big" id="next">${s.btn||'Next'}</button></div></div>`);
+ s.fx();$('#next').focus();
+ $('#next').addEventListener('click',()=>i<STORY.length-1?story(i+1):enterRoom(0));
+}
+
+/* ================= rooms ================= */
+function enterRoom(i){
+ stopAmbient();clearInterval(peekTimer);
+ $('#campus').setAttribute('display','none');
+ for(let k=0;k<ROOMS.length;k++)$('#room'+k).setAttribute('display',k===i?'inline':'none');
+ roomIdx=i;const R=ROOMS[i];left=R.qs.length;queue=R.qs.slice();busy=false;hud();
+ if(i>0)play('door');
+ toast(R.toast,5500);
+ peekTimer=setInterval(()=>{
+  const p=roomEl().querySelector('.peeker:not(.gone)');if(!p||busy||p.classList.contains('peek'))return;
+  p.classList.add('peek','live');p.setAttribute('tabindex','0');
+  setTimeout(()=>{if(!busy&&!p.classList.contains('gone')){p.classList.remove('peek','live');p.setAttribute('tabindex','-1')}},1900);
+ },4200);
+}
+
+/* ================= questions ================= */
+function fbHtml(ok,Q){
+ const w=ok?OK_WORDS[Math.floor(Math.random()*OK_WORDS.length)]:BAD_WORDS[Math.floor(Math.random()*BAD_WORDS.length)];
+ const src=Q.src?`<p class="src">Find out more: <a href="${Q.src[1]}" target="_blank" rel="noopener">${Q.src[0]}</a></p>`:'';
+ return `<div class="fb ${ok?'ok':'bad'}" role="alert"><b>${w}</b><p>${Q.fb}</p>${src}<div class="row"><button id="fbBtn">${ok?'Continue':'Try again'}</button></div></div>`;
+}
+function ask(og){
+ const Q=QS[og.dataset.q],king=og.id==='king';
+ const head=`<h2>${ROOMS[roomIdx].name} · ${king?'the Ogre King himself speaks':'an ogre blocks your way'}</h2><p class="q">${Q.q}</p>`;
+ if(Q.type==='mc'){
+  const L='ABCDE';
+  show(`<div class="panel" role="dialog" aria-modal="true">${head}<div class="opts">${Q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${Q.opts.length==2?o[0]:L[i]}</span><span>${o}</span></button>`).join('')}</div><div id="fbBox"></div></div>`);
+  layer.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+   const i=+b.dataset.i;
+   if(i===Q.ans){b.classList.add('yes');layer.querySelectorAll('.opt').forEach(x=>x.disabled=true);win(og,Q)}
+   else{b.classList.add('no');b.disabled=true;lose(Q)}
+  }));
+  layer.querySelector('.opt').focus();
+ } else if(Q.type==='click'){
+  show(`<div class="panel" role="dialog" aria-modal="true">${head}<p class="passage">${Q.parts.map((p,i)=>`<span class="seg" role="button" tabindex="0" data-i="${i}">${p}</span>`).join('')}</p><div id="fbBox"></div></div>`);
+  layer.querySelectorAll('.seg').forEach(b=>onAct(b,()=>{
+   if(b.hasAttribute('aria-disabled'))return;
+   const i=+b.dataset.i;
+   if(i===Q.ans){b.classList.add('yes');layer.querySelectorAll('.seg').forEach(x=>x.setAttribute('aria-disabled','true'));win(og,Q)}
+   else{b.classList.add('no');b.setAttribute('aria-disabled','true');lose(Q)}
+  }));
+  layer.querySelector('.seg').focus();
+ } else sortQ(og,Q,head);
+}
+function lose(Q){
+ wrongs++;play('wrong');
+ $('#fbBox').innerHTML=fbHtml(false,Q);
+ const b=$('#fbBtn');b.focus();b.addEventListener('click',()=>{$('#fbBox').innerHTML='';const f=layer.querySelector('.opt:not(:disabled),.seg:not([aria-disabled]),.chip:not(.locked)');if(f)f.focus()});
+}
+function win(og,Q){
+ play('correct');
+ $('#fbBox').innerHTML=fbHtml(true,Q);
+ const b=$('#fbBtn');b.focus();b.addEventListener('click',()=>{
+  layer.innerHTML='';og.classList.remove('live','peek');og.classList.add('gone');og.setAttribute('tabindex','-1');play('poof');
+  left--;hud();busy=false;
+  const R=ROOMS[roomIdx];
+  if(og.id==='king'){victory();return}
+  if(R.king&&left===1){const k=$('#king');setTimeout(()=>{k.classList.add('live');k.setAttribute('tabindex','0');play('laugh');toast('The Ogre King rises from his throne! Click him for the final question.')},800);return}
+  if(left===0)setTimeout(cleared,700);
+ });
+}
+function sortQ(og,Q,head){
+ const items=Q.items.map((it,i)=>({t:it[0],i})).sort(()=>Math.random()-.5);
+ show(`<div class="panel" role="dialog" aria-modal="true">${head}<p class="hint">Drag each one into a bin, or tap it and then tap the bin.</p><div class="tray" id="tray">${items.map(it=>`<button class="chip" data-i="${it.i}">${it.t}</button>`).join('')}</div><div class="bins">${Q.bins.map((b,i)=>`<button class="bin" data-b="${i}"><span>${b}</span></button>`).join('')}</div><div id="fbBox"></div></div>`);
+ let sel=null;
+ const tray=$('#tray');
+ const place=(chip,bin)=>{bin.appendChild(chip);chip.classList.remove('sel');sel=null;play(bin.dataset.b==='1'?'bin':'drop');check()};
+ const check=()=>{
+  if(tray.querySelector('.chip'))return;
+  let bad=0;
+  layer.querySelectorAll('.bin .chip:not(.locked)').forEach(c=>{const want=Q.items[+c.dataset.i][1];if(String(want)===c.parentElement.dataset.b){c.classList.add('locked');c.setAttribute('aria-disabled','true')}else{bad++;tray.appendChild(c);c.classList.add('shake');setTimeout(()=>c.classList.remove('shake'),450)}});
+  if(bad)lose(Q);else win(og,Q);
+ };
+ layer.querySelectorAll('.chip').forEach(chip=>{
+  chip.addEventListener('click',()=>{
+   if(chip.dataset.dragged)return;
+   const inBin=chip.closest('.bin');
+   if(inBin&&sel&&sel!==chip){place(sel,inBin);return}
+   if(chip.classList.contains('locked'))return;
+   if(inBin){tray.appendChild(chip);return}
+   layer.querySelectorAll('.chip.sel').forEach(c=>c.classList.remove('sel'));
+   if(sel===chip){sel=null;return}
+   sel=chip;chip.classList.add('sel');
+  });
+  chip.addEventListener('pointerdown',e=>{
+   if(chip.classList.contains('locked')||e.button>0)return;
+   const sx=e.clientX,sy=e.clientY;let ghost=null,over=null;
+   const move=ev=>{
+    if(!ghost){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<8)return;ghost=chip.cloneNode(true);ghost.classList.add('ghost');ghost.style.width=chip.offsetWidth+'px';document.body.appendChild(ghost);chip.style.opacity='.35'}
+    ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px';
+    const t=document.elementFromPoint(ev.clientX,ev.clientY);const b=t&&t.closest('.bin');
+    if(over&&over!==b)over.classList.remove('hot');over=b;if(b)b.classList.add('hot');
+   };
+   const up=()=>{
+    window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+    if(!ghost)return;
+    ghost.remove();chip.style.opacity='';chip.dataset.dragged='1';setTimeout(()=>delete chip.dataset.dragged,50);
+    if(over){over.classList.remove('hot');place(chip,over)}
+   };
+   window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+  });
+ });
+ layer.querySelectorAll('.bin').forEach(bin=>bin.addEventListener('click',e=>{if(e.target.closest('.chip'))return;if(sel)place(sel,bin)}));
+ layer.querySelector('.chip').focus();
+}
+
+/* ================= endings ================= */
+function cleared(){
+ clearInterval(peekTimer);
+ const d=roomEl().querySelector('.door');d.classList.add('open');d.setAttribute('tabindex','0');d.focus();play('door');
+ toast(`The ${ROOMS[roomIdx].name} is clear and the door has opened! Click the door to move on.`);
+}
+function victory(){
+ clearInterval(peekTimer);busy=true;
+ play('rumble');stage.classList.add('shake');
+ setTimeout(()=>{
+  stage.classList.remove('shake');roomIdx=ROOMS.length;hud();play('applause');
+  const w=wrongs===0?'without a single wrong answer. Astonishing!':`with ${wrongs} wrong ${wrongs===1?'answer':'answers'} along the way.`;
+  show(`<div class="card" role="dialog"><h2>The campus is saved!</h2><p>The Ogre King has fled into the night, and his ogres with him. You beat all ${TOTAL} ogres ${w}</p><p>Keep doing what you did here: cite what you use, check what AI gives you, and ask when you're unsure.</p><div class="row"><button class="ghostbtn" id="cred">Credits</button><button class="big" id="again">Play again</button></div></div>`);
+  $('#again').addEventListener('click',()=>{location.hash='';location.reload()});
+  $('#cred').addEventListener('click',credits);
+ },2600);
+}
+function credits(){
+ show(`<div class="card" role="dialog"><h2>Credits</h2><p>Ogre Quest by Adrian Millward-Sadler, FH JOANNEUM. Questions based on FH JOANNEUM's Study and Examination Regulations, its Guideline for Good Scientific Practice and its Digital Code of Conduct.</p><p>Inspired by Goblin Threat, created by Mary Broussard with questions by Jessica Urick Oberlin, for Snowden Library, Lycoming College. This is an independent version.</p><p>Sound effects: credits will be listed here once the real clips are added.</p><div class="row"><button class="big" id="back">Back</button></div></div>`);
+ $('#back').addEventListener('click',victory2);
+}
+function victory2(){busy=true;const w=wrongs===0?'without a single wrong answer. Astonishing!':`with ${wrongs} wrong ${wrongs===1?'answer':'answers'} along the way.`;show(`<div class="card" role="dialog"><h2>The campus is saved!</h2><p>You beat all ${TOTAL} ogres ${w}</p><div class="row"><button class="ghostbtn" id="cred">Credits</button><button class="big" id="again">Play again</button></div></div>`);$('#again').addEventListener('click',()=>{location.hash='';location.reload()});$('#cred').addEventListener('click',credits)}
+
+/* start: #room1 to #room6 jump straight to a room, for reviewing */
+const m=/^#room([0-6])$/.exec(location.hash);
+if(m){enterRoom(+m[1])}else{hud();title()}
+}
+</script>
+</body>
+</html>
