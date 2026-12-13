@@ -286,7 +286,7 @@ T3:{type:'mc',q:"Priya's notes are a mess. She can't remember where some facts c
 T4:{type:'mc',q:"Marco is writing his thesis at a car manufacturer. He wants a public chatbot to summarise the company's confidential test results. What should he do?",
  opts:["Go ahead, since it's only a summary",'Go ahead, but delete the chat afterwards',"Check his confidentiality agreement and ask the company first; without explicit permission, don't upload the data"],ans:2,
  fb:"Uploading company or personal data to a cloud AI tool can breach your confidentiality agreement. FHJ's Digital Code of Conduct asks you to use only trustworthy tools that comply with data protection rules.",src:['Digital Code of Conduct, rules 15 and 16 (in German)',DCOC]},
-F1:{type:'mc',q:'Felix uses a sentence word for word from a technical report. What does he need?',
+F1:{type:'mc',q:'Felix copies one sentence, exactly as it was written, from a technical report into his own text. What does he need?',
  opts:['An in-text citation','An entry in the reference list','Quotation marks around the words','A and B','A, B and C'],ans:4,
  fb:"A direct quote needs quotation marks, an in-text citation and a reference list entry. Without the quotation marks, readers can't tell which words are the author's.",src:C},
 F2:{type:'mc',q:'Katharina asks an AI tool to tighten her discussion section. It changes “may contribute to brake fade” to “causes brake fade”. Who is responsible if the claim turns out to be wrong?',
@@ -366,7 +366,7 @@ ${pk('o1p',606,140,.55,2,'Ogre behind the projection screen',60,0,-8)}
 <text x="500" y="100" text-anchor="middle" font-size="22" font-weight="700" fill="#2a1f4a">Academic Integrity 101</text>
 <g fill="#9aa3c0"><rect x="370" y="125" width="220" height="8"/><rect x="370" y="150" width="250" height="8"/><rect x="370" y="175" width="190" height="8"/><rect x="370" y="200" width="230" height="8"/></g>
 ${og('o1a',80,332,.85,4,'Ogre behind the stacked chairs')}
-${sp('s1a','o1a','Stack of chairs',`<line x1="76" y1="300" x2="76" y2="472" stroke="#8c8f96" stroke-width="5"/><line x1="196" y1="300" x2="196" y2="472" stroke="#8c8f96" stroke-width="5"/>${[0,1,2,3,4,5].map(i=>`<rect x="${66+i*2}" y="${300+i*22}" width="136" height="22" rx="6" fill="${i%2?'#c9721f':'#d9822b'}"/>`).join('')}<rect x="182" y="250" width="22" height="182" rx="6" fill="#b86518"/>`)}
+${sp('s1a','o1a','Stack of chairs',`<line x1="76" y1="300" x2="76" y2="472" stroke="#8c8f96" stroke-width="5"/><line x1="196" y1="300" x2="196" y2="472" stroke="#8c8f96" stroke-width="5"/>${[0,1,2,3,4,5].map(i=>`<rect x="${66+i*2}" y="${300+i*22}" width="136" height="22" rx="6" fill="${i%2?'#c9721f':'#d9822b'}"/>`).join('')}<rect x="182" y="250" width="22" height="182" rx="6" fill="#b86518"/>`,'box')}
 <rect x="420" y="330" width="140" height="140" fill="#2a1a0c"/>
 ${og('o1b',448,344,.85,0,'Ogre inside the lectern')}
 ${sp('s1b','o1b','Front panel of the lectern',`<rect class="dl" x="420" y="330" width="140" height="140" fill="#8a5a34" stroke="#5a3420" stroke-width="3"/><rect class="dl" x="440" y="350" width="100" height="40" fill="#7a4a28"/><circle class="dl" cx="545" cy="410" r="5" fill="#e3c06a"/>`)}
@@ -390,7 +390,7 @@ ${pk('o2p',452,300,.5,2,'Ogre behind a monitor',0,-48,0)}
 ${[250,420,600].map(x=>`<rect x="${x}" y="290" width="120" height="78" rx="4" fill="#111"/><rect x="${x+6}" y="296" width="108" height="64" fill="#1e4d6b"/>${[0,1,2,3].map(j=>`<rect x="${x+14}" y="${306+j*13}" width="${40+((x+j*37)%50)}" height="5" fill="${j%2?'#7dd3fc':'#a7f3d0'}"/>`).join('')}<rect x="${x+52}" y="368" width="16" height="12" fill="#333"/>`).join('')}
 <rect x="760" y="338" width="86" height="42" rx="4" fill="#d9dbe0"/><rect x="772" y="330" width="62" height="10" fill="#b8bbc2"/><rect x="772" y="358" width="62" height="6" fill="#444"/>
 ${og('o2b',304,404,.55,1,'Ogre in a cardboard box')}
-${sp('s2b','o2b','Cardboard box under the desk',`<rect x="280" y="400" width="100" height="70" fill="#b8874f"/><path d="M280 400 L298 388 L380 388 L380 400 Z" fill="#9c6f3d"/><rect x="326" y="400" width="10" height="70" fill="#d8c08a"/><text x="331" y="448" text-anchor="middle" font-size="10" font-weight="700" fill="#5a3a1a">CABLES</text>`)}
+${sp('s2b','o2b','Cardboard box under the desk',`<rect x="280" y="400" width="100" height="70" fill="#b8874f"/><path d="M280 400 L298 388 L380 388 L380 400 Z" fill="#9c6f3d"/><rect x="326" y="400" width="10" height="70" fill="#d8c08a"/><text x="331" y="448" text-anchor="middle" font-size="10" font-weight="700" fill="#5a3a1a">CABLES</text>`,'box')}
 ${og('o2c',602,380,.7,3,'Ogre behind the office chair')}
 ${sp('s2c','o2c','Office chair',`<rect x="590" y="360" width="100" height="92" rx="16" fill="#3d4a6b"/><ellipse cx="640" cy="455" rx="66" ry="12" fill="#2f3a55"/><rect x="634" y="465" width="12" height="22" fill="#666"/><path d="M590 492 L690 492" stroke="#555" stroke-width="6" stroke-linecap="round"/><circle cx="592" cy="498" r="6" fill="#222"/><circle cx="640" cy="498" r="6" fill="#222"/><circle cx="688" cy="498" r="6" fill="#222"/>`,'chair')}
 ${door('Study Area')}`,
@@ -432,7 +432,7 @@ ${dc('Till','till','',`<rect x="690" y="252" width="80" height="44" rx="4" fill=
 ${og('o4c',813,292,.62,0,'Ogre in the fridge')}
 ${sp('s4c','o4c','Fridge door',`<rect class="dl" x="804" y="190" width="80" height="282" rx="6" fill="#e6e8ec" stroke="#b9bec6" stroke-width="3"/><rect class="dl" x="870" y="290" width="6" height="60" rx="3" fill="#9aa3ad"/>`)}
 ${og('o4b',318,370,.8,3,'Ogre behind the crates')}
-${sp('s4b','o4b','Stack of crates',`${[0,1,2].map(i=>`<rect x="${300+(i==1?6:0)}" y="${350+i*40}" width="110" height="40" fill="#c8a26a" stroke="#8a6a3a" stroke-width="3"/><path d="M${300+(i==1?6:0)} ${370+i*40} h110" stroke="#a8844c" stroke-width="2"/>`).join('')}<text x="358" y="416" text-anchor="middle" font-size="12" font-weight="700" fill="#5a3a1a">POTATOES</text>`)}
+${sp('s4b','o4b','Stack of crates',`${[0,1,2].map(i=>`<rect x="${300+(i==1?6:0)}" y="${350+i*40}" width="110" height="40" fill="#c8a26a" stroke="#8a6a3a" stroke-width="3"/><path d="M${300+(i==1?6:0)} ${370+i*40} h110" stroke="#a8844c" stroke-width="2"/>`).join('')}<text x="358" y="416" text-anchor="middle" font-size="12" font-weight="700" fill="#5a3a1a">POTATOES</text>`,'box')}
 ${door('Test Beds')}
 ${[180,600].map(x=>`<ellipse cx="${x}" cy="540" rx="70" ry="14" fill="#7a4a28"/><rect x="${x-6}" y="540" width="12" height="50" fill="#5a3420"/>`).join('')}`,
 
@@ -444,7 +444,7 @@ ${[180,600].map(x=>`<ellipse cx="${x}" cy="540" rx="70" ry="14" fill="#7a4a28"/>
 ${pk('o5p',712,222,.55,4,'Ogre in the control room',0,-62,0)}
 <rect x="600" y="228" width="280" height="80" fill="#4b5058"/><rect x="606" y="226" width="268" height="8" fill="#2b2f36"/>
 ${og('o5a',50,330,.95,2,'Ogre behind the tyre stack')}
-${sp('s5a','o5a','Stack of tyres',`${[0,1,2,3,4].map(i=>`<rect x="38" y="${290+i*36}" width="124" height="36" rx="16" fill="#222327"/><rect x="58" y="${300+i*36}" width="84" height="16" rx="8" fill="#3a3b40"/>`).join('')}`)}
+${sp('s5a','o5a','Stack of tyres',`${[0,1,2,3,4].map(i=>`<rect x="38" y="${290+i*36}" width="124" height="36" rx="16" fill="#222327"/><rect x="58" y="${300+i*36}" width="84" height="16" rx="8" fill="#3a3b40"/>`).join('')}`,'box')}
 <rect x="640" y="280" width="140" height="190" fill="#1f1f24"/>
 ${og('o5b',666,334,.9,1,'Ogre in the tool cabinet')}
 ${sp('s5b','o5b','Tool cabinet doors',`<rect class="dl" x="640" y="280" width="70" height="190" fill="#b8323a" stroke="#7a1f26" stroke-width="3"/><rect class="dr" x="710" y="280" width="70" height="190" fill="#b8323a" stroke="#7a1f26" stroke-width="3"/><rect class="dl" x="698" y="350" width="6" height="40" rx="3" fill="#d9dbe0"/><rect class="dr" x="716" y="350" width="6" height="40" rx="3" fill="#d9dbe0"/>`)}
@@ -491,13 +491,23 @@ const SFX={
  chair(){for(let i=0;i<10;i++)tone(80+Math.random()*30,i*.08,.08,'square',.03)},
  switch(){tone(1800,0,.03,'square',.08);tone(1400,.08,.03,'square',.06)},
  till(){tone(1568,0,.5,'triangle',.18);tone(2093,.12,.6,'triangle',.14);noise(.05,.2,.15,2000)},
+ box(){tone(110,0,.25,'sine',.3,50);noise(0,.3,.2,400)},
  engine(){tone(60,0,1.2,'sawtooth',.12,140)},
  rumble(){tone(55,0,2.5,'sawtooth',.14,35);noise(0,2.5,.2,60)},
  applause(){for(let i=0;i<16;i++)noise(i*.12,.1,.15,1500)}
 };
-function play(n){try{SFX[n]&&SFX[n]()}catch(e){}}
-function startAmbient(){stopAmbient();play('forest');ambient=setInterval(()=>play('forest'),3200)}
-function stopAmbient(){if(ambient){clearInterval(ambient);ambient=null}}
+/* real clips: put them in an audio folder next to index.html; until a clip exists, the stand-in above plays */
+const FILES={forest:'forest',crash:'crash',laugh:'laugh',cheer1:'cheer-yeah',cheer2:'cheer-hooray',cheer3:'cheer-claps',cheer4:'cheer-au-yeah',door:'door',drop:'drop-bag',bin:'drop-bin',box:'box-falls',chair:'chair',switch:'light-switch',till:'till',rumble:'rumble',applause:'applause'};
+const CLIP={};let clipsLoaded=false;
+function loadClips(){if(clipsLoaded)return;clipsLoaded=true;for(const k in FILES){const a=new Audio();a.preload='auto';a.addEventListener('canplaythrough',()=>{CLIP[k]=a;if(k==='forest'&&ambient&&!ambient.pause){startAmbient()}},{once:true});a.src='audio/'+FILES[k]+'.mp3'}}
+function clip(n){const a=CLIP[n];if(!a||muted)return !!a;try{const c=a.cloneNode();c.volume=.9;c.play().catch(()=>{})}catch(e){}return true}
+function play(n){
+ if(n==='correct'){const k='cheer'+(ci%4+1);if(CLIP[k]){ci++;clip(k);return}}
+ if(clip(n))return;
+ try{SFX[n]&&SFX[n]()}catch(e){}
+}
+function startAmbient(){stopAmbient();if(CLIP.forest&&!muted){ambient=CLIP.forest;ambient.loop=true;ambient.currentTime=0;ambient.play().catch(()=>{});return}play('forest');ambient=setInterval(()=>play('forest'),3200)}
+function stopAmbient(){if(!ambient)return;if(ambient.pause)ambient.pause();else clearInterval(ambient);ambient=null}
 
 /* ================= setup ================= */
 const $=s=>document.querySelector(s);
@@ -508,7 +518,7 @@ for(let i=0;i<40;i++)el('circle',{cx:rnd()*1000,cy:rnd()*190,r:.6+rnd()*1.4},$('
 for(let r=0;r<3;r++)for(let c=0;c<8;c++){if(r==2&&(c==3||c==4))continue;el('rect',{x:222+c*72,y:256+r*46,width:48,height:30,fill:rnd()<.55?'#f6d26b':'#4b5470'},$('#wins'))}
 $('#rooms').innerHTML=SCENES.map((f,i)=>`<g id="room${i}" display="none">${f()}</g>`).join('');
 
-$('#mute').addEventListener('click',e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.setAttribute('aria-pressed',String(muted))});
+$('#mute').addEventListener('click',e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.setAttribute('aria-pressed',String(muted));if(muted&&ambient&&ambient.pause)ambient.pause()});
 const onAct=(node,fn)=>{node.addEventListener('click',fn);node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}})};
 
 let roomIdx=-1,left=0,queue=[],busy=false,peekTimer=null,wrongs=0;
@@ -527,7 +537,7 @@ document.querySelectorAll('.spot').forEach(sp=>{
  onAct(sp,()=>{if(sp.classList.contains('opened')||busy)return;sp.classList.add('opened');sp.setAttribute('tabindex','-1');sp.blur();play(sp.dataset.sfx);setTimeout(()=>{og.classList.add('live');og.setAttribute('tabindex','0')},500)});
 });
 document.querySelectorAll('.ogre').forEach(og=>{
- onAct(og,()=>{if(!og.classList.contains('live')||og.classList.contains('gone')||busy)return;busy=true;if(!og.dataset.q)og.dataset.q=queue.shift();play('laugh');ask(og)});
+ onAct(og,()=>{if(!og.classList.contains('live')||og.classList.contains('gone')||busy)return;busy=true;if(!og.dataset.q)og.dataset.q=queue.shift();play('open');ask(og)});
 });
 document.querySelectorAll('.deco').forEach(d=>onAct(d,()=>{play(d.dataset.sfx);if(d.dataset.act==='lights'){stage.classList.add('dim');setTimeout(()=>stage.classList.remove('dim'),700)}}));
 document.querySelectorAll('.door').forEach(d=>onAct(d,()=>{if(d.classList.contains('open')&&!busy)enterRoom(roomIdx+1)}));
@@ -536,7 +546,7 @@ document.querySelectorAll('.door').forEach(d=>onAct(d,()=>{if(d.classList.contai
 function title(){
  roomIdx=-1;hud();
  show(`<div class="title"><h1>Ogre Quest</h1><p>The Plagiarism Ogres have invaded campus. Only your knowledge of honest academic work can drive them out.</p><button class="big" id="go">Start</button></div>`);
- $('#go').addEventListener('click',()=>{actx();story(0)});
+ $('#go').addEventListener('click',()=>{actx();loadClips();story(0)});
 }
 const STORY=[
  {t:'Late one evening, the campus was quiet. Theses were being written, sources were being cited, and all was well.',fx:()=>startAmbient()},
@@ -595,7 +605,7 @@ function ask(og){
  } else sortQ(og,Q,head);
 }
 function lose(Q){
- wrongs++;play('wrong');
+ wrongs++;play('laugh');
  $('#fbBox').innerHTML=fbHtml(false,Q);
  const b=$('#fbBtn');b.focus();b.addEventListener('click',()=>{$('#fbBox').innerHTML='';const f=layer.querySelector('.opt:not(:disabled),.seg:not([aria-disabled]),.chip:not(.locked)');if(f)f.focus()});
 }
@@ -681,7 +691,7 @@ function victory2(){busy=true;const w=wrongs===0?'without a single wrong answer.
 
 /* start: #room1 to #room6 jump straight to a room, for reviewing */
 const m=/^#room([0-6])$/.exec(location.hash);
-if(m){enterRoom(+m[1])}else{hud();title()}
+if(m){enterRoom(+m[1]);document.addEventListener('pointerdown',()=>{actx();loadClips()},{once:true})}else{hud();title()}
 }
 </script>
 </body>
