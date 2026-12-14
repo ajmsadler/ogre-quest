@@ -36,6 +36,7 @@ a{color:inherit}
 </style>
 
 <div class="wrap">
+<div class="turn" id="turn" role="note"><span>Turn your phone sideways for a bigger view.</span><button id="turnx" aria-label="Hide this tip">✕</button></div>
 <div class="game">
 <div class="stage" id="stage">
 <svg id="svg" viewBox="0 0 1000 600" role="img" aria-label="Game scene">
@@ -154,6 +155,24 @@ a{color:inherit}
 @media (max-width:720px){
  .panel,.card{position:fixed;inset:auto 0 0 0;transform:none;width:auto;max-height:88vh;border-radius:16px 16px 0 0;z-index:40}
  .panel{top:6vh}
+ .toast{font-size:12px;line-height:1.35;padding:5px 10px;top:2%;max-width:72%}
+}
+/* phones and tablets only: these rules need a touch screen as the main input */
+.turn{display:none}
+@media (pointer:coarse){.stage{touch-action:manipulation}}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:720px){
+ .turn:not(.off){display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--gold);color:#2a1f4a;border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:10px;font-weight:700;font-size:15px}
+ .turn button{background:#2a1f4a;color:#fff;border:0;border-radius:10px;min-width:44px;min-height:44px;font-size:18px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ .wrap{padding:4px 6px}
+ .game{display:flex;gap:8px;align-items:flex-start;padding:6px;border-radius:14px}
+ .stage{flex:none;width:calc((100vh - 20px)*5/3);width:min(calc((100dvh - 20px)*5/3),calc(100vw - 190px))}
+ .hud{flex:1;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:4px 0;gap:12px;font-size:14px}
+ .hud .rooms{flex-wrap:wrap}
+ .toast{font-size:12px;line-height:1.35;padding:5px 10px;top:2%;max-width:72%}
+ .panel,.card{position:fixed;inset:2vh 0 0 0;transform:none;width:auto;max-height:none;border-radius:16px 16px 0 0;z-index:40}
+ .card{top:auto;max-height:96vh}
 }
 /* scene behaviour */
 .roof{opacity:0;transform:translateY(30px);transition:opacity .4s,transform .4s}
@@ -543,6 +562,22 @@ document.querySelectorAll('.ogre').forEach(og=>{
 document.querySelectorAll('.deco').forEach(d=>onAct(d,()=>{play(d.dataset.sfx);if(d.dataset.act==='lights'){stage.classList.add('dim');setTimeout(()=>stage.classList.remove('dim'),700)}}));
 document.querySelectorAll('.door').forEach(d=>onAct(d,()=>{if(d.classList.contains('open')&&!busy)enterRoom(roomIdx+1)}));
 
+/* touch only: a finger that just misses an ogre, hiding place or open door still counts.
+   Mouse clicks are never changed. */
+const TOUCH=matchMedia('(pointer:coarse)');
+let lastPtr='mouse';
+stage.addEventListener('pointerdown',e=>{lastPtr=e.pointerType},true);
+$('#svg').addEventListener('click',e=>{
+ if(lastPtr!=='touch'||busy||roomIdx<0||roomIdx>=ROOMS.length)return;
+ if(e.target.closest('.ogre.live,.spot:not(.opened),.deco,.door.open'))return;
+ const x=e.clientX,y=e.clientY,R=32;
+ const dist=n=>{const b=n.getBoundingClientRect();return Math.hypot(Math.max(b.left-x,0,x-b.right),Math.max(b.top-y,0,y-b.bottom))};
+ const pick=sel=>{let best=null,bd=R;roomEl().querySelectorAll(sel).forEach(n=>{const d=dist(n);if(d<=bd){bd=d;best=n}});return best};
+ const t=pick('.ogre.live:not(.gone)')||pick('.spot:not(.opened),.door.open');
+ if(t)t.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+});
+$('#turnx').addEventListener('click',()=>$('#turn').classList.add('off'));
+
 /* ================= intro ================= */
 function title(){
  roomIdx=-1;hud();
@@ -569,11 +604,12 @@ function enterRoom(i){
  roomIdx=i;const R=ROOMS[i];left=R.qs.length;queue=R.qs.slice();busy=false;hud();
  if(i>0)play('door');
  toast(R.toast,5500);
+ const slow=TOUCH.matches; /* touch screens: peekers stay out longer */
  peekTimer=setInterval(()=>{
   const p=roomEl().querySelector('.peeker:not(.gone)');if(!p||busy||p.classList.contains('peek'))return;
   p.classList.add('peek','live');p.setAttribute('tabindex','0');
-  setTimeout(()=>{if(!busy&&!p.classList.contains('gone')){p.classList.remove('peek','live');p.setAttribute('tabindex','-1')}},1900);
- },4200);
+  setTimeout(()=>{if(!busy&&!p.classList.contains('gone')){p.classList.remove('peek','live');p.setAttribute('tabindex','-1')}},slow?3400:1900);
+ },slow?5600:4200);
 }
 
 /* ================= questions ================= */
